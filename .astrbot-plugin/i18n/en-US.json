@@ -1,0 +1,60 @@
+{
+  "config": {
+    "color_scheme": {
+      "description": "Cube color scheme",
+      "labels": ["Classic", "Bright speedcube", "Macaron"]
+    }
+  },
+  "views": {
+    "cube": {
+      "title": "3×3 Cube",
+      "board": "3D cube",
+      "boardHelp": "Drag along an outer layer to turn it, then release to snap it into place. Drag an edge tile along the middle row or column, drag a center tile, drag outside the cube, or use the arrow keys to orbit.",
+      "graphicsUnavailable": "The 3D cube needs a browser with WebGL support.",
+      "time": "Time",
+      "moves": "Turns",
+      "scramble": "Scramble",
+      "undo": "Undo",
+      "reset": "Reset",
+      "autoOrbit": "Auto-rotate view",
+      "resetView": "Return to recommended view",
+      "turn": "Turn faces",
+      "currentFront": "Current front:",
+      "faceColors": { "F": "Green", "B": "Blue", "L": "Red", "R": "Orange", "U": "Yellow", "D": "White", "#E87F98": "Pink" },
+      "formula": "Quick formulas",
+      "formulaNames": {
+        "右手四步": "Right-hand sequence",
+        "二层右插": "Middle layer right",
+        "二层左插": "Middle layer left",
+        "十字点形": "Dot",
+        "十字L形": "L shape",
+        "顶层十字": "Line",
+        "Sune": "Sune",
+        "Anti-Sune": "Anti-Sune",
+        "OLL 21 (H)": "OLL 21 (H)",
+        "OLL 22 (Pi)": "OLL 22 (Pi)",
+        "OLL 23 (U)": "OLL 23 (U)",
+        "OLL 24 (T)": "OLL 24 (T)",
+        "OLL 25 (L)": "OLL 25 (L)",
+        "角块邻换 (T)": "Adjacent corners (T)",
+        "角块对角换 (Y)": "Diagonal corners (Y)",
+        "棱块三循环 (Ua)": "Three-edge cycle (Ua)",
+        "棱块三循环 (Ub)": "Three-edge cycle (Ub)",
+        "棱块十字对调 (H)": "Opposite edge pairs (H)",
+        "棱块相邻两对互换 (Z)": "Adjacent edge pairs (Z)",
+        "角块翻转": "Corner twist",
+        "棋盘格": "Checkerboard"
+      },
+      "retry": "Retry",
+      "loading": "Loading",
+      "ready": "Ready",
+      "playing": "In progress",
+      "solved": "Solved",
+      "invalidMoves": "The formula contains an invalid move.",
+      "requestFailed": "Couldn’t reach the cube service. Try again.",
+      "clockwise": "Turn {face} clockwise",
+      "counterclockwise": "Turn {face} counterclockwise",
+      "faces": { "F": "Front", "B": "Back", "L": "Left", "R": "Right", "U": "Up", "D": "Down" }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>三阶魔方</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main class="workspace">
+      <section class="game" aria-labelledby="cube-title">
+        <div class="stage">
+          <header class="stage-heading">
+            <h1 id="cube-title" data-i18n="title">三阶魔方</h1>
+            <span id="game-status" class="game-status" role="status"></span>
+          </header>
+          <dl class="stats">
+            <div><dt data-i18n="time"></dt><dd id="time">00:00.000</dd></div>
+            <div><dt data-i18n="moves"></dt><dd id="moves">0</dd></div>
+          </dl>
+          <div class="toolbar">
+            <button class="icon-button" type="button" data-action="scramble" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m18 14 4 4-4 4m0-20 4 4-4 4M2 18h2.5a6 6 0 0 0 5-2.7l5-6.6a6 6 0 0 1 5-2.7H22M2 6h2.5a6 6 0 0 1 5 2.7M22 18h-2.5a6 6 0 0 1-5-2.7l-.8-1.1"/>
+              </svg>
+            </button>
+            <button class="icon-button" type="button" data-action="undo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 14-5-5 5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+              </svg>
+            </button>
+            <button class="icon-button" type="button" data-action="reset" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 1 9 9 9.75 9.75 0 0 1-6.74-2.74L3 15m0 6v-6h6"/>
+              </svg>
+            </button>
+            <button id="auto-orbit" class="icon-button" type="button" data-action="autoOrbit" aria-pressed="false" disabled>
+              <!-- Lucide Orbit icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <circle cx="19" cy="5" r="2"/>
+                <circle cx="5" cy="19" r="2"/>
+                <path d="M10.4 21.9a10 10 0 0 0 9.941-15.416M13.5 2.1a10 10 0 0 0-9.841 15.416"/>
+              </svg>
+            </button>
+            <button id="reset-view" class="icon-button" type="button" data-action="resetView" disabled>
+              <!-- Lucide Scan icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+              </svg>
+            </button>
+          </div>
+          <div id="board" class="board" aria-labelledby="board-label" aria-describedby="board-help" role="group" tabindex="0"></div>
+          <span id="board-label" class="sr-only" data-i18n="board"></span>
+          <span id="board-help" class="sr-only" data-i18n="boardHelp"></span>
+          <p id="graphics-error" data-i18n="graphicsUnavailable" role="alert" hidden></p>
+        </div>
+
+        <div class="cube-controls" role="group" aria-labelledby="turn-label">
+          <span id="turn-label" class="sr-only" data-i18n="turn"></span>
+          <div id="faces" class="face-selector"></div>
+        </div>
+        <p id="current-front" hidden>
+          <span data-i18n="currentFront"></span>
+          <span class="front-swatch" aria-hidden="true"></span>
+          <span data-face-color></span>
+        </p>
+
+        <div class="feedback">
+          <p id="error" role="alert" hidden></p>
+          <button id="retry" type="button" data-i18n="retry" hidden></button>
+        </div>
+      </section>
+
+      <aside id="formula-field" aria-labelledby="formula-label" hidden>
+        <h2 id="formula-label" data-i18n="formula"></h2>
+        <div id="formulas"></div>
+      </aside>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,178 @@
+:root {
+  color-scheme: light;
+  --page: #fafaf8;
+  --text: #202622;
+  --muted: #56605a;
+  --line: #dde1dc;
+  --hover: #e8ede8;
+  --accent: #23694d;
+  --error: #a7282c;
+  font-family: "Inter", system-ui, "Microsoft YaHei UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #191c1b;
+  --text: #edf1ed;
+  --muted: #abb6ae;
+  --line: #39423c;
+  --hover: #303a33;
+  --accent: #9fddba;
+  --error: #ffa6aa;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text); }
+h1, h2, p, dl, dd { margin: 0; }
+
+.workspace {
+  --tool-rail: 42px;
+  --board-height: clamp(300px, calc(100dvh - 190px), 690px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  align-items: start;
+  gap: clamp(24px, 4vw, 64px);
+  max-width: 1380px;
+  margin-inline: auto;
+  padding: 22px clamp(20px, 3vw, 44px) 24px;
+}
+
+.game { grid-column: 1; min-width: 0; }
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--tool-rail) minmax(0, 1fr) auto;
+  align-items: start;
+  row-gap: 6px;
+}
+
+.stage-heading { grid-column: 1 / 3; display: grid; justify-items: start; gap: 3px; }
+h1 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.game-status { color: var(--accent); font-size: 12px; font-weight: 580; }
+
+.stats { grid-column: 3; display: flex; align-items: baseline; gap: 16px; }
+.stats > div { display: grid; gap: 3px; }
+dt { color: var(--muted); font-size: 11px; }
+dd {
+  min-width: 3ch;
+  font: 600 15px/1.3 "IBM Plex Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.board, #graphics-error {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  width: 100%;
+  height: var(--board-height);
+}
+
+.board {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline-offset: -2px;
+}
+.board.is-dragging { cursor: grabbing; }
+.board.is-turning { cursor: move; }
+.board canvas { display: block; width: 100%; height: 100%; }
+#graphics-error { display: grid; place-items: center; color: var(--error); text-align: center; }
+
+.cube-controls {
+  display: grid;
+  justify-items: center;
+  padding-inline-start: var(--tool-rail);
+}
+.face-selector { display: grid; grid-template-columns: repeat(6, minmax(0, 38px)); gap: 3px; }
+.toolbar { grid-column: 1; grid-row: 2; display: grid; justify-items: start; gap: 3px; }
+
+button {
+  min-height: 38px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+}
+
+button { padding: 5px 10px; font-weight: 620; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.face-selector button {
+  padding: 4px 7px;
+  font: 600 14px/1 "IBM Plex Mono", Consolas, monospace;
+}
+.face-selector button::after {
+  display: block;
+  width: 11px;
+  height: 3px;
+  margin: 5px auto 0;
+  border-radius: 2px;
+  background: var(--face-color, var(--muted));
+  box-shadow: 0 0 0 1px var(--line);
+  content: "";
+}
+.icon-button { display: grid; place-items: center; width: 36px; padding: 0; }
+.icon-button[aria-pressed="true"] { background: var(--hover); color: var(--accent); }
+.icon-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#current-front { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
+.front-swatch { width: 10px; height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--face-color); }
+.feedback:not(:has(#error[hidden] + #retry[hidden])) { margin-block-start: 9px; }
+#error { font-size: 13px; color: var(--error); }
+#retry { margin-block-start: 4px; }
+
+#formula-field { grid-column: 2; min-width: 0; padding-block-start: 2px; }
+#formula-label { padding-inline: 8px; font-size: 14px; font-weight: 680; margin-block-end: 9px; }
+#formulas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  overflow: auto;
+  max-height: calc(var(--board-height) + 110px);
+}
+#formulas button {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 13px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+#formulas button:focus-visible { outline-offset: -2px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    --board-height: clamp(265px, 82vw, 500px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+    padding: 15px 16px 22px;
+  }
+  #formula-field { grid-column: 1; }
+  #formulas { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+}
+
+@media (max-width: 400px) {
+  .workspace { --tool-rail: 36px; }
+  .stats { gap: 11px; }
+  .face-selector { gap: 0; }
+}

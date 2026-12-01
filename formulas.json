@@ -1,0 +1,23 @@
+{
+  "二层右插": "U R U' R' U' F' U F",
+  "二层左插": "U' L' U L U F U' F'",
+  "十字点形": "F U R U' R' F' U F R U R' U' F'",
+  "十字L形": "F U R U' R' F'",
+  "顶层十字": "F R U R' U' F'",
+  "Sune": "R U R' U R U2 R'",
+  "Anti-Sune": "R U2 R' U' R U' R'",
+  "OLL 21 (H)": "R U2 R' U' R U R' U' R U' R'",
+  "OLL 22 (Pi)": "R U2 R2 U' R2 U' R2 U2 R",
+  "OLL 23 (U)": "R2 D R' U2 R D' R' U2 R'",
+  "OLL 24 (T)": "L F R' F' L' F R F'",
+  "OLL 25 (L)": "R U2 R D R' U2 R D' R2",
+  "角块邻换 (T)": "R U R' U' R' F R2 U' R' U' R U R' F'",
+  "角块对角换 (Y)": "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+  "棱块三循环 (Ua)": "R U' R U R U R U' R' U' R2",
+  "棱块三循环 (Ub)": "R2 U R U R' U' R' U' R' U R'",
+  "棱块十字对调 (H)": "R2 L2 D R2 L2 U2 R2 L2 D R2 L2",
+  "棱块相邻两对互换 (Z)": "R U' R U R U R U' R' U' R2 U' R U' R U R U R U' R' U' R2 U",
+  "右手四步": "R U R' U'",
+  "角块翻转": "R' D' R D",
+  "棋盘格": "U2 D2 F2 B2 L2 R2"
+}

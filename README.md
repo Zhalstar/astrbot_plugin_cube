@@ -5,7 +5,7 @@
 
 # astrbot_plugin_cube
 
-_✨ [astrbot](https://github.com/AstrBotDevs/AstrBot) 魔方插件 ✨_  
+_✨ 魔方插件 ✨_  
 
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0.html)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
@@ -19,32 +19,31 @@ _✨ [astrbot](https://github.com/AstrBotDevs/AstrBot) 魔方插件 ✨_
 
 ## 📦 安装
 
-- 可以直接在astrbot的插件市场搜索astrbot_plugin_cube，点击安装，耐心等待安装完成即可
-- 若是安装失败，可以尝试直接克隆源码：
+在astrbot的插件市场搜索astrbot_plugin_cube，点击安装即可
 
-```bash
-# 克隆仓库到插件目录
-cd /AstrBot/data/plugins
-git clone https://github.com/Zhalslar/astrbot_plugin_cube
-
-# 控制台重启AstrBot
 ```
 
 ## ⌨️ 使用说明
 
+游戏进度保存在内存中，插件重载后会清空。
+
+网页端沿外层拖动时，外层会跟随转动，松手后吸附到最近的 90° 位置。沿中间行或列拖动棱块、拖动任一面的中心块或魔方外的区域，均可调整视角。魔方下方两排按钮分别执行正转和反转。标题下方依次是打乱、撤销、重置魔方、视角自转和回到推荐视角，桌面布局的公式列表位于右侧。
+
+网页自转速度和公式播放速度可在 [`view-config.js`](views/cube/view-config.js) 中调整。
+
+网页左下角显示当前朝向屏幕的正面颜色。快捷公式和底部转面键按当前视角确定各面的方向，执行公式时使用点击瞬间的朝向。
+
 ### 命令表
 
-|     命令  | 简化命令 |  描述  |
-|------|-------------|--------|
-| /魔方     | /cb   | 初始化本群的魔方 |
-| /魔方 <操作符> | /cb xxx   | 操作魔方，操作符详见下文 |
-| /打乱魔方 | /cbk  | 打乱当前群聊的魔方         |
-| /还原魔方 | /cbr  | 还原当前群聊的魔方         |
-| /撤销操作 | /cbb  | 撤销上一步操作         |
-| /添加公式 | /cba  | 添加魔方公式         |
-| /删除公式 | /cbd  | 添加魔方公式         |
-| /公式列表 | /cbl  | 查看存储的魔方公式    |
-| /魔方帮助 | /cbh  | 查看魔方帮助         |
+发送 `魔方` 或 `cb` 查看子命令列表。
+| 命令 | 说明 | 
+| --- | --- | 
+| `魔方 状态` | 查看当前魔方状态 |
+| `魔方 转动 <转动序列或公式名>` | 
+| `魔方 打乱` | 随机打乱魔方并开始计时 | 
+| `魔方 重置` | 将魔方恢复到初始状态 |
+| `魔方 撤销` | 撤销上一次操作 | 
+| `魔方 公式` | 列出已保存的公式 | 
 
 ### 操作符
 
@@ -59,7 +58,7 @@ git clone https://github.com/Zhalslar/astrbot_plugin_cube
 
 - 大小写区别：大写为顺时针转动，小写为逆时针转动
 
-- 示例：`/cb FfBbLlRrUuDd`(可组合操作符形成公式)
+- 示例：`/cb 转动 R U R' U'`（`'` 表示逆时针转动，`2` 表示转动两次）
 
 ## 👥 贡献指南
 
