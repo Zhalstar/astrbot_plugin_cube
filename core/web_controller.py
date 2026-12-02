@@ -60,7 +60,7 @@ class WebController:
                     return error_response("invalid_action")
                 snapshot = self.service.play(scope, expected_revision=revision)
                 restore = action == "ai_solve"
-                if restore and snapshot.is_solved:
+                if snapshot.is_solved:
                     return error_response("cube_already_solved", status_code=409)
                 locale = body.get("locale")
                 notation, explanation = await plan_ai_turn(

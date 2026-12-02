@@ -154,7 +154,7 @@ function updateInterface() {
   }
   for (const button of aiButtons) {
     button.disabled ||= busy || Boolean(recording) || Boolean(turnQueue.length)
-      || (button.dataset.action === "ai_solve" && state?.is_solved === true);
+      || state?.is_solved === true;
   }
   if (aiPending) {
     for (const button of document.querySelectorAll("#faces button, .game-actions button, [data-formula]")) {
@@ -274,10 +274,6 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
       invalid_moves: "invalidMoves",
       cube_changed: "cubeChanged",
       cube_already_solved: "cubeAlreadySolved",
-      ai_no_provider: "aiNoProvider",
-      ai_invalid_reply: "aiInvalidReply",
-      ai_timeout: "aiTimeout",
-      ai_request_failed: "aiRequestFailed",
       ai_solve_failed: "aiSolveFailed",
     }[caught.message] || "requestFailed";
     if (caught.message === "cube_changed" || caught.message === "cube_already_solved") {

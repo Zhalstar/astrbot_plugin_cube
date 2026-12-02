@@ -1,9 +1,4 @@
 import asyncio
-import json
-import re
-from threading import Lock
-
-from rubik_solver import Cube, init_solver, solve  # type: ignore
 
 from astrbot.api import logger
 from astrbot.api.star import Context
@@ -11,32 +6,39 @@ from astrbot.core.exceptions import ProviderNotFoundError
 
 from .config import PluginConfig
 from .model import CubeState
+from .solver import SOLVER_ORDER, solve_facelets
 
 FACE_ORDER = "FBLRUD"
-SOLVER_ORDER = "URFDLB"
-solver_init_lock = Lock()
-
-
-def solve_facelets(facelets: str) -> str:
-    """Find and verify a solution in the cube's fixed orientation.
-
-    Args:
-        facelets: Row-major sticker colors in URFDLB face order.
-
-    Returns:
-        A complete turn sequence in standard notation.
-
-    Raises:
-        ValueError: A valid solution could not be found.
-    """
-    # The library builds shared lookup tables on its first call.
-    with solver_init_lock:
-        init_solver()
-    cube = Cube.from_string(facelets)
-    notation = solve(cube, max_depth=30)
-    if not notation or not cube.move(notation).is_solved():
-        raise ValueError("ai_solve_failed")
-    return notation
+STAGE_RESULTS = {
+    "cross": (
+        "底层十字棱块 {pieces} 已归位。",
+        "Bottom cross edges {pieces} are solved.",
+    ),
+    "bottom_corners": (
+        "底层角块 {pieces} 已归位。",
+        "Bottom corners {pieces} are solved.",
+    ),
+    "middle_edges": (
+        "中层棱块 {pieces} 已归位。",
+        "Middle layer edges {pieces} are solved.",
+    ),
+    "top_edge_orientation": (
+        "顶层 {pieces} 位置的棱块已翻正。",
+        "Top edges at {pieces} are now oriented.",
+    ),
+    "top_corner_orientation": (
+        "顶层 {pieces} 位置的角块已翻正。",
+        "Top corners at {pieces} are now oriented.",
+    ),
+    "top_corner_position": (
+        "顶层角块 {pieces} 已归位。",
+        "Top corners {pieces} are solved.",
+    ),
+    "top_edge_position": (
+        "顶层棱块 {pieces} 已归位。",
+        "Top edges {pieces} are solved.",
+    ),
+}
 
 
 async def plan_ai_turn(
@@ -60,7 +62,7 @@ async def plan_ai_turn(
         Standard move notation and the AI explanation, if available.
 
     Raises:
-        ValueError: The solver or the model could not produce a valid turn.
+        ValueError: The solver could not produce a verified turn.
     """
     # Sticker IDs encode their original face. Each face is already row-major
     # when viewed from outside, so only the face order changes.
@@ -70,15 +72,17 @@ async def plan_ai_turn(
         for row in state.faces[FACE_ORDER.index(face)]
         for sticker in row
     )
-    notation = ""
-    if restore:
-        try:
-            notation = await asyncio.to_thread(solve_facelets, facelets)
-        except Exception as exc:
-            logger.exception("Cube solver failed")
-            raise ValueError("ai_solve_failed") from exc
+    try:
+        notation, stage, pieces = await asyncio.to_thread(
+            solve_facelets, facelets, None if restore else config.formulas
+        )
+    except Exception as exc:
+        logger.exception("Cube solver failed")
+        raise ValueError("ai_solve_failed") from exc
 
-    language = "English" if locale.startswith("en") else "Simplified Chinese"
+    english = locale.startswith("en")
+    language = "English" if english else "Simplified Chinese"
+    summary = ""
     prompt = (
         "You are playing a 3x3 Rubik's Cube with a human. The facelets are "
         "listed in URFDLB order, nine per face, row by row as seen from outside. "
@@ -94,13 +98,16 @@ async def plan_ai_turn(
             "remaining pieces. Do not invent boundaries in the moves."
         )
     else:
+        summary = STAGE_RESULTS[stage][english].format(
+            pieces=(", " if english else "、").join(pieces)
+        )
+        verified = STAGE_RESULTS[stage][1].format(pieces=", ".join(pieces))
         prompt += (
-            "Choose one to eight turns toward solving the current board. If it is "
-            "already solved, make a short opening sequence for the player. "
-            "Return only a JSON object with keys moves and explanation. "
-            "Use space-separated Singmaster moves on U R F D L B, with optional "
-            "apostrophe or 2. Briefly explain why you chose those moves and avoid "
-            "claiming a result you cannot verify."
+            f"The solver verified these moves: {notation}. "
+            f"The verified result is: {verified} "
+            "In one short plain-text sentence, explain why this goal is useful "
+            "for the selected stage. Avoid additional claims about specific "
+            "piece movements and do not suggest any more turns."
         )
 
     try:
@@ -108,44 +115,17 @@ async def plan_ai_turn(
         if not provider_id:
             provider = await context.get_using_provider_async()
             if provider is None:
-                raise ProviderNotFoundError("No default chat provider for cube AI")
+                return notation, summary
             provider_id = provider.meta().id
         response = await asyncio.wait_for(
             context.llm_generate(chat_provider_id=provider_id, prompt=prompt),
             timeout=config.ai_timeout,
         )
         reply = response.completion_text.strip()
-    except ProviderNotFoundError as exc:
-        if restore:
-            return notation, ""
-        raise ValueError("ai_no_provider") from exc
-    except asyncio.TimeoutError as exc:
-        if restore:
-            return notation, ""
-        raise ValueError("ai_timeout") from exc
-    except Exception as exc:
+    except (ProviderNotFoundError, asyncio.TimeoutError):
+        return notation, summary
+    except Exception:
         logger.exception("Cube AI request failed")
-        if restore:
-            return notation, ""
-        raise ValueError("ai_request_failed") from exc
+        return notation, summary
 
-    if restore:
-        return notation, reply[:360]
-    fenced = re.fullmatch(
-        r"```(?:json)?\s*(.*?)\s*```", reply, re.IGNORECASE | re.DOTALL
-    )
-    try:
-        result = json.loads(fenced[1] if fenced else reply)
-    except ValueError as exc:
-        raise ValueError("ai_invalid_reply") from exc
-    if not isinstance(result, dict):
-        raise ValueError("ai_invalid_reply")
-    moves, explanation = result.get("moves"), result.get("explanation")
-    if (
-        not isinstance(moves, str)
-        or not re.fullmatch(r"[URFDLB]['2]?(?:\s+[URFDLB]['2]?){0,7}", moves.strip())
-        or not isinstance(explanation, str)
-        or not explanation.strip()
-    ):
-        raise ValueError("ai_invalid_reply")
-    return " ".join(moves.split()), explanation.strip()[:360]
+    return notation, " ".join(part for part in (summary, reply[:240]) if part)

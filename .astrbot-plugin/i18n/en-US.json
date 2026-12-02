@@ -7,7 +7,7 @@
     },
     "llm_provider_id": {
       "description": "LLM provider",
-      "hint": "Used to choose moves and generate explanations. Leave blank to use the default AstrBot chat provider."
+      "hint": "Adds context to the solve explanation. Leave blank to use the default AstrBot chat provider."
     },
     "ai_timeout": {
       "description": "AI timeout (seconds)",
@@ -44,10 +44,6 @@
       "aiTurn": "Let AI play",
       "aiSolve": "Let AI solve",
       "aiThinking": "AI is playing",
-      "aiNoProvider": "The chat model is unavailable. Check the plugin’s LLM provider setting.",
-      "aiInvalidReply": "AI did not return valid moves and an explanation. Try again.",
-      "aiTimeout": "AI took too long to respond. Try again.",
-      "aiRequestFailed": "Could not reach AI. Try again.",
       "aiSolveFailed": "Could not find a solution. Try again.",
       "aiSolveFallback": "The two-phase solver first reaches a position that can be solved with fewer types of turns, then completes the solve. The AI explanation is unavailable.",
       "cubeChanged": "The board changed and has been refreshed. Try again.",
