@@ -65,6 +65,7 @@ class WebController:
                 locale = body.get("locale")
                 notation, explanation = await plan_ai_turn(
                     self.context,
+                    self.cfg,
                     snapshot,
                     restore=restore,
                     locale=locale if isinstance(locale, str) else "zh-CN",

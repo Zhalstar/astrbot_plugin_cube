@@ -29,7 +29,7 @@
       "aiTurn": "让 AI 走一段",
       "aiSolve": "让 AI 还原",
       "aiThinking": "AI 正在操作",
-      "aiNoProvider": "请先在 AstrBot 中配置对话模型。",
+      "aiNoProvider": "对话模型不可用，请检查插件的 LLM 提供商设置。",
       "aiInvalidReply": "AI 没有给出有效的转法和说明，请重试。",
       "aiTimeout": "AI 响应超时，请重试。",
       "aiRequestFailed": "无法调用 AI，请重试。",

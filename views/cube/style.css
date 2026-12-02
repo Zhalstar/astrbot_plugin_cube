@@ -175,7 +175,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   font: 600 13px/1.45 "IBM Plex Mono", Consolas, monospace;
 }
 #ai-explanation { max-height: 4.5em; margin-block-start: 3px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
-#error { font-size: 13px; color: var(--error); }
+#ai-explanation.is-error, #error { color: var(--error); }
+#error { font-size: 13px; }
 #retry { margin-block-start: 4px; }
 
 #game-confirm, #formula-save {

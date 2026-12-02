@@ -3,6 +3,14 @@
     "color_scheme": {
       "description": "Cube color scheme",
       "labels": ["Classic", "Bright speedcube", "Macaron"]
+    },
+    "llm_provider_id": {
+      "description": "LLM provider",
+      "hint": "Used to choose moves and generate explanations. Leave blank to use the default AstrBot chat provider."
+    },
+    "ai_timeout": {
+      "description": "AI timeout (seconds)",
+      "hint": "Maximum wait for a model response. Enter a positive whole number."
     }
   },
   "views": {
@@ -35,7 +43,7 @@
       "aiTurn": "Let AI play",
       "aiSolve": "Let AI solve",
       "aiThinking": "AI is playing",
-      "aiNoProvider": "Set up a chat model in AstrBot first.",
+      "aiNoProvider": "The chat model is unavailable. Check the plugin’s LLM provider setting.",
       "aiInvalidReply": "AI did not return valid moves and an explanation. Try again.",
       "aiTimeout": "AI took too long to respond. Try again.",
       "aiRequestFailed": "Could not reach AI. Try again.",

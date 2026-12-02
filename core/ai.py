@@ -7,7 +7,9 @@ from rubik_solver import Cube, init_solver, solve  # type: ignore
 
 from astrbot.api import logger
 from astrbot.api.star import Context
+from astrbot.core.exceptions import ProviderNotFoundError
 
+from .config import PluginConfig
 from .model import CubeState
 
 FACE_ORDER = "FBLRUD"
@@ -38,12 +40,18 @@ def solve_facelets(facelets: str) -> str:
 
 
 async def plan_ai_turn(
-    context: Context, state: CubeState, *, restore: bool, locale: str
+    context: Context,
+    config: PluginConfig,
+    state: CubeState,
+    *,
+    restore: bool,
+    locale: str,
 ) -> tuple[str, str]:
     """Plan a turn sequence and generate a short player-facing explanation.
 
     Args:
         context: AstrBot context used to select and call the chat model.
+        config: Plugin settings for the chat provider and response timeout.
         state: Board snapshot from before the request.
         restore: Use the two-phase solver to compute a complete solution.
         locale: Language of the dashboard requesting the turn.
@@ -96,15 +104,21 @@ async def plan_ai_turn(
         )
 
     try:
-        provider = await context.get_using_provider_async()
-        if provider is not None:
-            response = await asyncio.wait_for(
-                context.llm_generate(
-                    chat_provider_id=provider.meta().id, prompt=prompt
-                ),
-                timeout=25,
-            )
-            reply = response.completion_text.strip()
+        provider_id = config.llm_provider_id
+        if not provider_id:
+            provider = await context.get_using_provider_async()
+            if provider is None:
+                raise ProviderNotFoundError("No default chat provider for cube AI")
+            provider_id = provider.meta().id
+        response = await asyncio.wait_for(
+            context.llm_generate(chat_provider_id=provider_id, prompt=prompt),
+            timeout=config.ai_timeout,
+        )
+        reply = response.completion_text.strip()
+    except ProviderNotFoundError as exc:
+        if restore:
+            return notation, ""
+        raise ValueError("ai_no_provider") from exc
     except asyncio.TimeoutError as exc:
         if restore:
             return notation, ""
@@ -115,10 +129,6 @@ async def plan_ai_turn(
             return notation, ""
         raise ValueError("ai_request_failed") from exc
 
-    if provider is None:
-        if restore:
-            return notation, ""
-        raise ValueError("ai_no_provider")
     if restore:
         return notation, reply[:360]
     fenced = re.fullmatch(

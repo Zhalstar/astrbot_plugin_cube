@@ -22,6 +22,12 @@ class PluginConfig:
         self.colors = COLOR_SCHEMES.get(
             str(config["color_scheme"]), COLOR_SCHEMES["speedcube"]
         )
+        provider_id = config.get("llm_provider_id", "")
+        self.llm_provider_id = (
+            provider_id.strip() if isinstance(provider_id, str) else ""
+        )
+        timeout = config.get("ai_timeout")
+        self.ai_timeout = timeout if type(timeout) is int and timeout > 0 else 45
         if not config["formulas"]:
             default_formulas: dict[str, str] = json.loads(
                 self.default_formulas_file.read_text(encoding="utf-8")

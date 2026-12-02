@@ -14,6 +14,24 @@
     ],
     "default": "speedcube"
   },
+  "llm_provider_id": {
+    "description": "LLM 提供商",
+    "hint": "用于选择转法和生成说明。留空使用 AstrBot 的默认对话提供商。",
+    "type": "string",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "ai_timeout": {
+    "description": "AI 超时时间（秒）",
+    "hint": "等待模型回复的最长时间，填写正整数。",
+    "type": "int",
+    "slider": {
+      "min": 1,
+      "max": 120,
+      "step": 1
+    },
+    "default": 45
+  },
   "formulas": {
     "description": "魔方公式",
     "hint": "列表为空时，插件加载会填入预设公式",

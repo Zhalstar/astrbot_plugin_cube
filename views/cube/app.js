@@ -30,6 +30,7 @@ const localize = (key) => bridge.t("views.cube." + key);
 let state = null;
 let receivedAt = 0;
 let errorKey = "";
+let errorFromAI = false;
 let busy = false;
 let aiPending = false;
 const turnQueue = [];
@@ -136,14 +137,18 @@ function updateClock() {
 
 function updateInterface() {
   status.textContent = localize(aiPending ? "aiThinking" : recording ? "recording" : state?.status ?? "loading");
-  error.hidden = !errorKey;
-  error.textContent = errorKey ? localize(errorKey) : "";
-  retry.hidden = Boolean(state || busy || !errorKey);
-  aiResult.hidden = !state?.ai_notation || Boolean(errorKey);
-  aiNotation.textContent = state?.ai_notation ?? "";
-  aiExplanation.textContent = state?.ai_notation
-    ? state.ai_explanation || localize("aiSolveFallback")
-    : "";
+  const showAiError = Boolean(errorKey && errorFromAI);
+  const showAiNotation = Boolean(state?.ai_notation && !errorKey);
+  error.hidden = !errorKey || showAiError;
+  error.textContent = error.hidden ? "" : localize(errorKey);
+  retry.hidden = Boolean(state || busy || error.hidden);
+  aiResult.hidden = !showAiError && !showAiNotation;
+  aiNotation.hidden = !showAiNotation;
+  aiNotation.textContent = showAiNotation ? state.ai_notation : "";
+  aiExplanation.classList.toggle("is-error", showAiError);
+  aiExplanation.textContent = showAiError
+    ? localize(errorKey)
+    : showAiNotation ? state.ai_explanation || localize("aiSolveFallback") : "";
   for (const button of document.querySelectorAll("main button:not(#retry)")) {
     button.disabled = !scene || !state || (button.dataset.action === "undo" && !(recording ? recording.moves.length : state.can_undo));
   }
@@ -264,6 +269,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     renderGame();
   } catch (caught) {
     if (alreadyAnimated) scene.setState(state.faces, state.colors);
+    errorFromAI = aiPending;
     errorKey = {
       invalid_moves: "invalidMoves",
       cube_changed: "cubeChanged",
