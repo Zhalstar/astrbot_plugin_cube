@@ -2,6 +2,7 @@
   "config": {
     "color_scheme": {
       "description": "Cube color scheme",
+      "hint": "Sets the sticker colors. Classic uses traditional colors, Bright speedcube uses vivid colors, and Macaron uses soft pastels.",
       "labels": ["Classic", "Bright speedcube", "Macaron"]
     },
     "llm_provider_id": {

@@ -1,6 +1,7 @@
 {
   "color_scheme": {
     "description": "魔方配色",
+    "hint": "设置魔方贴纸的颜色。经典原色采用传统配色，竞速亮色更鲜明，马卡龙色调更柔和。",
     "type": "string",
     "options": [
       "classic",
