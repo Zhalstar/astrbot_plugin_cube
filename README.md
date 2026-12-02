@@ -34,9 +34,7 @@ _✨ AI玩魔方 ✨_
 
 ## 💡 界面展示
 
-<div align="center">
-<img width="80%" alt="tmpC844" src="https://github.com/user-attachments/assets/3ea461f9-346b-416f-bb2f-8694dcbc12d7" />
-</div>
+<img width="50%" alt="tmpC844" src="https://github.com/user-attachments/assets/3ea461f9-346b-416f-bb2f-8694dcbc12d7" />
 
 ## 👥 贡献指南
 
