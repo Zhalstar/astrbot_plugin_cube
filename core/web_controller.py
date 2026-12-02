@@ -28,6 +28,7 @@ class WebController:
         scope = ("dashboard", request.username)
         action, notation = "state", ""
         revision = None
+        locale = "zh-CN"
         ai_result = {}
         if request.method == "POST":
             body = await request.json()
@@ -53,6 +54,9 @@ class WebController:
             revision = body.get("revision")
             if revision is not None and (type(revision) is not int or revision < 0):
                 return error_response("invalid_action")
+            requested_locale = body.get("locale")
+            if isinstance(requested_locale, str):
+                locale = requested_locale
 
         try:
             if action in {"ai_turn", "ai_solve"}:
@@ -62,13 +66,12 @@ class WebController:
                 restore = action == "ai_solve"
                 if snapshot.is_solved:
                     return error_response("cube_already_solved", status_code=409)
-                locale = body.get("locale")
                 notation, explanation = await plan_ai_turn(
                     self.context,
                     self.cfg,
                     snapshot,
                     restore=restore,
-                    locale=locale if isinstance(locale, str) else "zh-CN",
+                    locale=locale,
                 )
                 ai_result = {"ai_notation": notation, "ai_explanation": explanation}
                 action = "turn"
