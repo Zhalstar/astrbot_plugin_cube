@@ -9,8 +9,6 @@ const status = document.querySelector("#game-status");
 const operation = document.querySelector("#operation");
 const error = document.querySelector("#error");
 const retry = document.querySelector("#retry");
-const aiResult = document.querySelector("#ai-result");
-const aiNotation = document.querySelector("#ai-notation");
 const aiExplanation = document.querySelector("#ai-explanation");
 const aiButtons = document.querySelectorAll(".ai-button");
 const formulaList = document.querySelector("#formulas");
@@ -87,12 +85,13 @@ for (const [suffix, label] of [["", "clockwise"], ["'", "counterclockwise"]]) {
 
 function updateOperation() {
   const queued = turnQueue.map(({ symbol }) => symbol);
+  const manual = [...turnSequence, ...queued].join(" ");
   const text = recording
     ? [...recording.moves.map(({ symbol }) => symbol), activeOperation, ...queued].filter(Boolean).join(" ")
-    : activeOperation || [...turnSequence, ...queued].join(" ");
+    : activeOperation || manual || (!busy && !errorKey ? state?.ai_notation ?? "" : "");
   if (operation.textContent !== text) {
     operation.textContent = text;
-    operation.scrollLeft = recording || !activeOperation ? operation.scrollWidth : 0;
+    operation.scrollLeft = recording || (!activeOperation && manual) ? operation.scrollWidth : 0;
   }
 }
 
@@ -138,17 +137,18 @@ function updateClock() {
 function updateInterface() {
   status.textContent = localize(aiPending ? "aiThinking" : recording ? "recording" : state?.status ?? "loading");
   const showAiError = Boolean(errorKey && errorFromAI);
-  const showAiNotation = Boolean(state?.ai_notation && !errorKey);
+  const showAiExplanation = !busy && !recording && !turnQueue.length && !errorKey && state?.ai_notation;
   error.hidden = !errorKey || showAiError;
   error.textContent = error.hidden ? "" : localize(errorKey);
   retry.hidden = Boolean(state || busy || error.hidden);
-  aiResult.hidden = !showAiError && !showAiNotation;
-  aiNotation.hidden = !showAiNotation;
-  aiNotation.textContent = showAiNotation ? state.ai_notation : "";
   aiExplanation.classList.toggle("is-error", showAiError);
-  aiExplanation.textContent = showAiError
+  const explanation = showAiError
     ? localize(errorKey)
-    : showAiNotation ? state.ai_explanation || localize("aiSolveFallback") : "";
+    : showAiExplanation ? state.ai_explanation || localize("aiSolveFallback") : "";
+  if (aiExplanation.textContent !== explanation) {
+    aiExplanation.textContent = explanation;
+    aiExplanation.scrollTop = 0;
+  }
   for (const button of document.querySelectorAll("main button:not(#retry)")) {
     button.disabled = !scene || !state || (button.dataset.action === "undo" && !(recording ? recording.moves.length : state.can_undo));
   }

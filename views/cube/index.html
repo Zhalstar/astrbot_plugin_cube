@@ -20,7 +20,6 @@
             <div><dt data-i18n="time"></dt><dd id="time">00:00.000</dd></div>
             <div><dt data-i18n="moves"></dt><dd id="moves">0</dd></div>
           </dl>
-          <div class="operation-line"><output id="operation"></output></div>
           <div class="toolbar">
             <button id="formula-toggle" class="icon-button" type="button" aria-controls="formula-field" aria-expanded="false" hidden>
               <!-- Lucide Panel Left icon (ISC) -->
@@ -66,9 +65,9 @@
           <span id="board-label" class="sr-only" data-i18n="board"></span>
           <span id="board-help" class="sr-only" data-i18n="boardHelp"></span>
           <p id="graphics-error" data-i18n="graphicsUnavailable" role="alert" hidden></p>
-          <div id="ai-result" role="status" hidden>
-            <p id="ai-notation"></p>
-            <p id="ai-explanation"></p>
+          <div class="operation-display">
+            <output id="operation"></output>
+            <p id="ai-explanation" role="status"></p>
           </div>
         </div>
 
