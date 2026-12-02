@@ -43,7 +43,8 @@ h1, h2, p, dl, dd { margin: 0; }
   position: relative;
   display: grid;
   grid-template-columns: var(--tool-rail) minmax(0, 1fr) var(--tool-rail);
-  grid-template-rows: auto 16px auto;
+  grid-template-rows: auto 16px minmax(0, 1fr);
+  block-size: calc(var(--board-height) + 62px);
   align-items: start;
   row-gap: 6px;
 }
@@ -79,7 +80,8 @@ dd {
   grid-column: 2;
   grid-row: 3;
   width: 100%;
-  height: var(--board-height);
+  height: 100%;
+  min-height: 0;
 }
 
 .board {
@@ -97,6 +99,14 @@ dd {
   display: grid;
   justify-items: center;
 }
+.turn-controls {
+  display: grid;
+  grid-template-columns: 36px minmax(0, max-content) 36px;
+  align-items: center;
+  column-gap: 8px;
+  max-width: 100%;
+}
+.turn-controls .ai-button { color: var(--accent); }
 .face-selector { display: grid; grid-template-columns: repeat(6, minmax(0, 38px)); gap: 3px; }
 .toolbar, .game-actions { grid-row: 3; display: grid; gap: 3px; }
 .toolbar { grid-column: 1; justify-self: start; }
@@ -147,7 +157,24 @@ button:disabled { opacity: 0.45; cursor: default; }
   stroke-linejoin: round;
 }
 #current-front { flex: 0 0 10px; height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--face-color); }
-.feedback:not(:has(#error[hidden] + #retry[hidden])) { margin-block-start: 9px; }
+.feedback:has(> :not([hidden])) { margin-block-start: 9px; }
+#ai-result {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  justify-self: center;
+  width: min(100%, 520px);
+  padding-block-end: 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#ai-notation {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  color: var(--accent);
+  font: 600 13px/1.45 "IBM Plex Mono", Consolas, monospace;
+}
+#ai-explanation { max-height: 4.5em; margin-block-start: 3px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
 #error { font-size: 13px; color: var(--error); }
 #retry { margin-block-start: 4px; }
 
@@ -209,19 +236,21 @@ button:disabled { opacity: 0.45; cursor: default; }
     position: relative;
     height: 100dvh;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 0;
     padding: var(--mobile-padding);
     overflow: hidden;
   }
-  .game { display: grid; align-self: stretch; grid-template-rows: minmax(0, 1fr) auto auto; }
+  .game { display: grid; grid-row: 1 / -1; align-self: stretch; grid-template-rows: subgrid; }
   .stage {
     grid-template-columns: var(--formula-offset, 0px) var(--tool-rail) minmax(0, 1fr) var(--tool-rail);
     grid-template-rows: 34px 16px minmax(0, 1fr);
+    block-size: auto;
   }
   .stage-heading { grid-column: 1 / 4; }
   .stats { grid-column: 3 / -1; }
   .toolbar { grid-column: 2; }
-  .board, #graphics-error { grid-column: 2 / -1; height: 100%; min-height: 0; }
+  .board, #graphics-error, #ai-result { grid-column: 2 / -1; }
   .toolbar, .game-actions { z-index: 1; pointer-events: none; }
   .toolbar .icon-button:enabled, .game-actions .icon-button:enabled { pointer-events: auto; }
   .stage .icon-button,
@@ -233,10 +262,11 @@ button:disabled { opacity: 0.45; cursor: default; }
   }
   #formula-toggle { display: grid; }
   #formula-field {
-    position: absolute;
-    grid-column: auto;
-    inset-block: calc(var(--mobile-padding) + 62px) calc(var(--mobile-padding) + 83px);
-    inset-inline-start: var(--mobile-padding);
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: stretch;
+    margin-block-start: 56px;
+    z-index: 2;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     width: var(--formula-width);
@@ -253,11 +283,13 @@ button:disabled { opacity: 0.45; cursor: default; }
   .workspace { --tool-rail: 36px; }
   .stats { gap: 11px; }
   .face-selector { gap: 0; }
+  .turn-controls { grid-template-columns: 32px minmax(0, max-content) 32px; column-gap: 2px; }
+  .turn-controls .ai-button { width: 32px; }
 }
 
 @media (max-width: 760px) and (max-height: 450px), (max-width: 1000px) and (orientation: landscape) and (pointer: coarse) and (max-height: 450px) {
   .workspace { --mobile-padding: 6px; }
   .toolbar, .game-actions { gap: 1px; }
   .icon-button, .face-selector button { min-height: 29px; }
-  #formula-field { inset-block-end: calc(var(--mobile-padding) + 65px); }
+  #ai-explanation { max-height: 3em; }
 }

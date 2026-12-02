@@ -9,6 +9,10 @@ const status = document.querySelector("#game-status");
 const operation = document.querySelector("#operation");
 const error = document.querySelector("#error");
 const retry = document.querySelector("#retry");
+const aiResult = document.querySelector("#ai-result");
+const aiNotation = document.querySelector("#ai-notation");
+const aiExplanation = document.querySelector("#ai-explanation");
+const aiButtons = document.querySelectorAll(".ai-button");
 const formulaList = document.querySelector("#formulas");
 const formulaField = document.querySelector("#formula-field");
 const formulaToggle = document.querySelector("#formula-toggle");
@@ -27,6 +31,7 @@ let state = null;
 let receivedAt = 0;
 let errorKey = "";
 let busy = false;
+let aiPending = false;
 const turnQueue = [];
 const turnSequence = [];
 let activeOperation = "";
@@ -130,17 +135,31 @@ function updateClock() {
 }
 
 function updateInterface() {
-  status.textContent = localize(recording ? "recording" : state?.status ?? "loading");
+  status.textContent = localize(aiPending ? "aiThinking" : recording ? "recording" : state?.status ?? "loading");
   error.hidden = !errorKey;
   error.textContent = errorKey ? localize(errorKey) : "";
   retry.hidden = Boolean(state || busy || !errorKey);
+  aiResult.hidden = !state?.ai_notation || Boolean(errorKey);
+  aiNotation.textContent = state?.ai_notation ?? "";
+  aiExplanation.textContent = state?.ai_notation
+    ? state.ai_explanation || localize("aiSolveFallback")
+    : "";
   for (const button of document.querySelectorAll("main button:not(#retry)")) {
     button.disabled = !scene || !state || (button.dataset.action === "undo" && !(recording ? recording.moves.length : state.can_undo));
+  }
+  for (const button of aiButtons) {
+    button.disabled ||= busy || Boolean(recording) || Boolean(turnQueue.length)
+      || (button.dataset.action === "ai_solve" && state?.is_solved === true);
+  }
+  if (aiPending) {
+    for (const button of document.querySelectorAll("#faces button, .game-actions button, [data-formula]")) {
+      button.disabled = true;
+    }
   }
   recordActions.hidden = !recording;
   recordCancel.disabled = busy;
   recordConfirm.disabled = !recording?.moves.length || busy || Boolean(turnQueue.length);
-  recordStart.disabled = !scene || !state || Boolean(recording);
+  recordStart.disabled = !scene || !state || aiPending || Boolean(recording);
   for (const button of document.querySelectorAll('[data-formula], [data-action="reset"], [data-action="scramble"]')) {
     button.disabled ||= Boolean(recording);
   }
@@ -178,6 +197,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
   if (turnQueue.length && action !== "turn") return;
   if (recording && (action !== "undo" && action !== "turn")) return;
   busy = true;
+  aiPending = action === "ai_turn" || action === "ai_solve";
   errorKey = "";
   updateInterface();
   try {
@@ -197,7 +217,8 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
       }
       return;
     }
-    let body = { action, notation };
+    let body = { action, notation, revision: state?.revision };
+    if (aiPending) body.locale = bridge.getLocale();
     if (action === "formula") {
       const orientation = scene.orientation;
       const formula = state.formulas[notation];
@@ -210,7 +231,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
         const mapped = orientation[FACE_ORDER.indexOf(face)];
         return move === face ? mapped : mapped.toLowerCase();
       });
-      body = { action: "turn", notation: moves };
+      body = { ...body, action: "turn", notation: moves };
     } else if (action === "undo" || action === "reset" || action === "scramble") {
       activeOperation = { undo: "↶", reset: "⟲", scramble: "⇄" }[action];
     }
@@ -218,6 +239,10 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     const next = action === "state"
       ? await bridge.apiGet(endpoint)
       : await bridge.apiPost(endpoint, body);
+    if (next.ai_notation) {
+      activeOperation = next.ai_notation;
+      updateOperation();
+    }
     if (scene && state && next.moves && !alreadyAnimated) {
       const moves = action === "undo"
         ? Array.from(next.moves).reverse().map((move) =>
@@ -231,7 +256,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
         updateClock();
         updateInterface();
       }
-      await scene.animate(moves, action === "formula");
+      await scene.animate(moves, action === "formula", false, aiPending ? 30 : undefined);
       if (next.status === "playing") next.elapsed_ms += Math.floor(performance.now() - responseTime);
     }
     state = next;
@@ -239,9 +264,29 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     renderGame();
   } catch (caught) {
     if (alreadyAnimated) scene.setState(state.faces, state.colors);
-    errorKey = caught.message === "invalid_moves" ? "invalidMoves" : "requestFailed";
+    errorKey = {
+      invalid_moves: "invalidMoves",
+      cube_changed: "cubeChanged",
+      cube_already_solved: "cubeAlreadySolved",
+      ai_no_provider: "aiNoProvider",
+      ai_invalid_reply: "aiInvalidReply",
+      ai_timeout: "aiTimeout",
+      ai_request_failed: "aiRequestFailed",
+      ai_solve_failed: "aiSolveFailed",
+    }[caught.message] || "requestFailed";
+    if (caught.message === "cube_changed" || caught.message === "cube_already_solved") {
+      turnQueue.length = 0;
+      try {
+        state = await bridge.apiGet(endpoint);
+        receivedAt = performance.now();
+        renderGame();
+      } catch {
+        errorKey = "requestFailed";
+      }
+    }
   } finally {
     busy = false;
+    aiPending = false;
     activeOperation = "";
     if (!turnQueue.length) turnSequence.length = 0;
     updateOperation();
@@ -315,6 +360,10 @@ document.querySelector("#formula-save-form").addEventListener("submit", async (e
 });
 formulaDialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 
+for (const button of aiButtons) {
+  button.addEventListener("click", () => perform(button.dataset.action));
+}
+
 for (const button of document.querySelectorAll(".game-actions button")) {
   button.addEventListener("click", () => {
     const { action } = button.dataset;
@@ -374,7 +423,7 @@ bridge.onContext(({ locale, i18n }) => {
     button.textContent = bridge.t("views.cube.formulaNames." + name, name);
   }
   for (const button of document.querySelectorAll(".icon-button")) {
-    button.title = localize(button.dataset.action || "formula");
+    button.title = localize(button.dataset.label || button.dataset.action || "formula");
     button.setAttribute("aria-label", button.title);
   }
   board.title = localize("boardHelp");

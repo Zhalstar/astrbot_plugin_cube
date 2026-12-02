@@ -367,10 +367,10 @@ export class CubeScene {
     });
   }
 
-  async animate(moves, isFormula = false, isPreview = false) {
+  async animate(moves, isFormula = false, isPreview = false, maxTurns = VIEW_CONFIG.maxAnimatedTurns) {
     const turns = moves.match(/([FBLRUDfblrud])\1?/g) || [];
     const speed = isFormula ? VIEW_CONFIG.formulaAnimationSpeed : 1;
-    if (!isPreview && (speed <= 0 || turns.length > VIEW_CONFIG.maxAnimatedTurns || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    if (!isPreview && (speed <= 0 || turns.length > maxTurns || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
 
     for (const turn of turns) {
       const move = turn[0];

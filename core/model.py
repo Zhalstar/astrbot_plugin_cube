@@ -12,6 +12,7 @@ class CubeGame:
     move_count: int = 0
     started_at: float | None = None
     elapsed_ms: int = 0
+    revision: int = 0
 
 
 @dataclass(frozen=True)
@@ -22,3 +23,5 @@ class CubeState:
     status: str
     can_undo: bool
     moves: str
+    revision: int
+    is_solved: bool

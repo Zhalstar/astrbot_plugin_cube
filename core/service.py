@@ -38,7 +38,12 @@ class CubeService:
         return moves
 
     def play(
-        self, scope: tuple[str, str], action: str = "state", notation: str = ""
+        self,
+        scope: tuple[str, str],
+        action: str = "state",
+        notation: str = "",
+        *,
+        expected_revision: int | None = None,
     ) -> CubeState:
         """Apply one game action and return a snapshot.
 
@@ -46,24 +51,28 @@ class CubeService:
             scope: Game namespace and owner.
             action: State lookup, turn, formula, scramble, reset, or undo.
             notation: A turn sequence or the name of a configured formula.
+            expected_revision: Board revision required before applying the action.
 
         Returns:
             The cube, counters, and moves applied or undone by this action.
 
         Raises:
-            ValueError: The action or notation is invalid.
+            ValueError: The action or notation is invalid, or the board has changed.
         """
         if action not in {"state", "turn", "formula", "scramble", "reset", "undo"}:
             raise ValueError("invalid_action")
+        game = self.games.get(scope)
+        revision = game.revision if game is not None else 0
+        if expected_revision is not None and expected_revision != revision:
+            raise ValueError("cube_changed")
         moves = ""
         if action == "formula":
             moves = self.parse_moves(self.config.formulas.get(notation, ""))
         elif action == "turn":
             moves = self.parse_moves(notation)
 
-        game = self.games.get(scope)
         if game is None or action in {"scramble", "reset"}:
-            game = self.games[scope] = CubeGame()
+            game = self.games[scope] = CubeGame(revision=revision)
         if action == "scramble":
             while game.cube.is_solved():
                 game.cube.scramble(25)
@@ -75,6 +84,8 @@ class CubeService:
             game.move_count -= len(moves)
             if game.cube.is_solved():
                 game.started_at = None
+        if moves or action in {"scramble", "reset"}:
+            game.revision += 1
 
         status = "ready"
         elapsed = game.elapsed_ms
@@ -91,6 +102,8 @@ class CubeService:
             status,
             bool(game.history),
             moves,
+            game.revision,
+            game.cube.is_solved(),
         )
 
     def _turn(self, game: CubeGame, moves: str) -> None:

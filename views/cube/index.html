@@ -66,6 +66,10 @@
           <span id="board-label" class="sr-only" data-i18n="board"></span>
           <span id="board-help" class="sr-only" data-i18n="boardHelp"></span>
           <p id="graphics-error" data-i18n="graphicsUnavailable" role="alert" hidden></p>
+          <div id="ai-result" role="status" hidden>
+            <p id="ai-notation"></p>
+            <p id="ai-explanation"></p>
+          </div>
         </div>
 
         <div class="cube-controls" role="group" aria-labelledby="turn-label">
@@ -74,7 +78,27 @@
             <button id="record-cancel" type="button" data-i18n="cancel"></button>
             <button id="record-confirm" type="button" data-i18n="confirm"></button>
           </div>
-          <div id="faces" class="face-selector"></div>
+          <div class="turn-controls">
+            <button class="icon-button ai-button" type="button" data-action="ai_turn" data-label="aiTurn" disabled>
+              <!-- Lucide Sparkles icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>
+                <path d="M20 2v4m2-2h-4"/>
+                <circle cx="4" cy="20" r="2"/>
+              </svg>
+            </button>
+            <div id="faces" class="face-selector"></div>
+            <button class="icon-button ai-button" type="button" data-action="ai_solve" data-label="aiSolve" disabled>
+              <!-- Lucide Package Check icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 22V12"/>
+                <path d="m16 17 2 2 4-4"/>
+                <path d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"/>
+                <path d="M3.29 7 12 12l8.71-5"/>
+                <path d="m7.5 4.27 8.997 5.148"/>
+              </svg>
+            </button>
+          </div>
         </div>
         <div class="feedback">
           <p id="error" role="alert" hidden></p>
