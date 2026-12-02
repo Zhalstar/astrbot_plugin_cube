@@ -31,6 +31,7 @@ let errorKey = "";
 let errorFromAI = false;
 let busy = false;
 let aiPending = false;
+let animatingAiResult = null;
 const turnQueue = [];
 const turnSequence = [];
 let activeOperation = "";
@@ -137,14 +138,15 @@ function updateClock() {
 function updateInterface() {
   status.textContent = localize(aiPending ? "aiThinking" : recording ? "recording" : state?.status ?? "loading");
   const showAiError = Boolean(errorKey && errorFromAI);
-  const showAiExplanation = !busy && !recording && !turnQueue.length && !errorKey && state?.ai_notation;
+  const aiResult = animatingAiResult ?? (busy ? null : state);
+  const showAiExplanation = !recording && !turnQueue.length && !errorKey && aiResult?.ai_notation;
   error.hidden = !errorKey || showAiError;
   error.textContent = error.hidden ? "" : localize(errorKey);
   retry.hidden = Boolean(state || busy || error.hidden);
   aiExplanation.classList.toggle("is-error", showAiError);
   const explanation = showAiError
     ? localize(errorKey)
-    : showAiExplanation ? state.ai_explanation || localize("aiSolveFallback") : "";
+    : showAiExplanation ? aiResult.ai_explanation || localize("aiSolveFallback") : "";
   if (aiExplanation.textContent !== explanation) {
     aiExplanation.textContent = explanation;
     aiExplanation.scrollTop = 0;
@@ -224,8 +226,12 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
       }
       return;
     }
-    let body = { action, notation, revision: state?.revision };
-    if (aiPending) body.locale = bridge.getLocale();
+    let body = { action, revision: state?.revision };
+    if (aiPending) {
+      body.locale = bridge.getLocale();
+    } else {
+      body.notation = notation;
+    }
     if (action === "formula") {
       const orientation = scene.orientation;
       const formula = state.formulas[notation];
@@ -245,10 +251,12 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     updateOperation();
     const next = action === "state"
       ? await bridge.apiGet(endpoint)
-      : await bridge.apiPost(endpoint, body);
+      : await bridge.apiPost(aiPending ? `${endpoint}/ai` : endpoint, body);
     if (next.ai_notation) {
+      animatingAiResult = next;
       activeOperation = next.ai_notation;
       updateOperation();
+      updateInterface();
     }
     if (scene && state && next.moves && !alreadyAnimated) {
       const moves = action === "undo"
@@ -291,6 +299,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
   } finally {
     busy = false;
     aiPending = false;
+    animatingAiResult = null;
     activeOperation = "";
     if (!turnQueue.length) turnSequence.length = 0;
     updateOperation();
@@ -342,7 +351,7 @@ document.querySelector("#formula-save-form").addEventListener("submit", async (e
   formulaSaveError.hidden = true;
   try {
     const notation = recording.moves.map(({ symbol }) => symbol).join(" ").replaceAll("′", "'");
-    const result = await bridge.apiPost(endpoint, { action: "save_formula", name: formulaName.value.trim(), notation });
+    const result = await bridge.apiPost("cube/formulas", { name: formulaName.value.trim(), notation });
     state.formulas = result.formulas;
     renderFormulas();
     finishRecording();
