@@ -245,6 +245,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   .stats { grid-column: 3 / -1; }
   .toolbar { grid-column: 2; }
   .board, #graphics-error, .operation-display { grid-column: 2 / -1; }
+  .operation-display { padding-block-end: 3px; }
+  #ai-explanation { block-size: 3em; }
   .toolbar, .game-actions { z-index: 1; pointer-events: none; }
   .toolbar .icon-button:enabled, .game-actions .icon-button:enabled { pointer-events: auto; }
   .stage .icon-button,
@@ -285,5 +287,5 @@ button:disabled { opacity: 0.45; cursor: default; }
   .workspace { --mobile-padding: 6px; }
   .toolbar, .game-actions { gap: 1px; }
   .icon-button, .face-selector button { min-height: 29px; }
-  #ai-explanation { block-size: 3em; }
+  #ai-explanation { block-size: 1.5em; }
 }

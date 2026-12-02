@@ -152,9 +152,11 @@ function updateInterface() {
   for (const button of document.querySelectorAll("main button:not(#retry)")) {
     button.disabled = !scene || !state || (button.dataset.action === "undo" && !(recording ? recording.moves.length : state.can_undo));
   }
+  const aiBlocked = busy || turnQueue.length > 0;
   for (const button of aiButtons) {
-    button.disabled ||= busy || Boolean(recording) || Boolean(turnQueue.length)
-      || state?.is_solved === true;
+    button.disabled ||= Boolean(recording) || state?.is_solved === true;
+    // Keep the icons steady while a queued turn or animation blocks activation.
+    button.setAttribute("aria-disabled", String(button.disabled || aiBlocked));
   }
   if (aiPending) {
     for (const button of document.querySelectorAll("#faces button, .game-actions button, [data-formula]")) {
@@ -363,7 +365,10 @@ document.querySelector("#formula-save-form").addEventListener("submit", async (e
 formulaDialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 
 for (const button of aiButtons) {
-  button.addEventListener("click", () => perform(button.dataset.action));
+  button.addEventListener("click", () => {
+    if (button.getAttribute("aria-disabled") === "true") return;
+    perform(button.dataset.action);
+  });
 }
 
 for (const button of document.querySelectorAll(".game-actions button")) {
