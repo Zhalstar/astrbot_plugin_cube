@@ -42,16 +42,30 @@ h1, h2, p, dl, dd { margin: 0; }
 .stage {
   position: relative;
   display: grid;
-  grid-template-columns: var(--tool-rail) minmax(0, 1fr) auto;
+  grid-template-columns: var(--tool-rail) minmax(0, 1fr) var(--tool-rail);
+  grid-template-rows: auto 16px auto;
   align-items: start;
   row-gap: 6px;
 }
 
-.stage-heading { grid-column: 1 / 3; display: grid; justify-items: start; gap: 3px; }
-h1 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.operation-line { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+#operation {
+  display: flex;
+  margin-inline: auto;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font: 500 12px/16px "IBM Plex Mono", Consolas, monospace;
+}
+
+.stage-heading { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; gap: 8px; }
+#cube-title img { display: block; object-fit: contain; }
 .game-status { color: var(--accent); font-size: 12px; font-weight: 580; }
 
-.stats { grid-column: 3; display: flex; align-items: baseline; gap: 16px; }
+.stats { grid-column: 2 / -1; grid-row: 1; justify-self: end; display: flex; align-items: baseline; gap: 16px; }
 .stats > div { display: grid; gap: 3px; }
 dt { color: var(--muted); font-size: 11px; }
 dd {
@@ -62,8 +76,8 @@ dd {
 }
 
 .board, #graphics-error {
-  grid-column: 2 / -1;
-  grid-row: 2;
+  grid-column: 2;
+  grid-row: 3;
   width: 100%;
   height: var(--board-height);
 }
@@ -82,10 +96,11 @@ dd {
 .cube-controls {
   display: grid;
   justify-items: center;
-  padding-inline-start: var(--tool-rail);
 }
 .face-selector { display: grid; grid-template-columns: repeat(6, minmax(0, 38px)); gap: 3px; }
-.toolbar { grid-column: 1; grid-row: 2; display: grid; justify-items: start; gap: 3px; }
+.toolbar, .game-actions { grid-row: 3; display: grid; gap: 3px; }
+.toolbar { grid-column: 1; justify-self: start; }
+.game-actions { grid-column: -2; justify-self: end; }
 
 button {
   min-height: 38px;
@@ -106,6 +121,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .face-selector button {
   padding: 4px 7px;
   font: 600 14px/1 "IBM Plex Mono", Consolas, monospace;
+  touch-action: manipulation;
 }
 .face-selector button::after {
   display: block;
@@ -119,6 +135,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .icon-button { display: grid; place-items: center; width: 36px; padding: 0; }
 .icon-button[aria-pressed="true"] { background: var(--hover); color: var(--accent); }
+#formula-toggle { display: none; }
+#formula-toggle[aria-expanded="true"] { background: var(--hover); color: var(--accent); }
 .icon-button svg {
   width: 17px;
   height: 17px;
@@ -128,17 +146,39 @@ button:disabled { opacity: 0.45; cursor: default; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#current-front { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
-.front-swatch { width: 10px; height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--face-color); }
+#current-front { flex: 0 0 10px; height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--face-color); }
 .feedback:not(:has(#error[hidden] + #retry[hidden])) { margin-block-start: 9px; }
 #error { font-size: 13px; color: var(--error); }
 #retry { margin-block-start: 4px; }
+
+#game-confirm, #formula-save {
+  width: min(320px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 18px;
+  color: var(--text);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+}
+#game-confirm::backdrop, #formula-save::backdrop { background: rgb(0 0 0 / 26%); }
+#confirm-title, #formula-save-title { font-size: 16px; font-weight: 680; }
+#confirm-message { margin-block-start: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; margin-block-start: 14px; }
+.dialog-actions button { overflow-wrap: anywhere; }
+.dialog-actions button[variant="tonal"] { color: var(--accent); background: var(--hover); }
+#formula-save label { display: block; margin-block: 12px 5px; color: var(--muted); font-size: 13px; }
+#formula-name { width: 100%; padding: 8px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 5px; }
+#formula-save-error { margin-block-start: 6px; color: var(--error); font-size: 13px; }
+#record-actions { display: flex; gap: 4px; margin-block-end: 1px; }
+#record-confirm, #record-start { color: var(--accent); }
 
 #formula-field { grid-column: 2; min-width: 0; padding-block-start: 2px; }
 #formula-label { padding-inline: 8px; font-size: 14px; font-weight: 680; margin-block-end: 9px; }
 #formulas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
   align-content: start;
   overflow: auto;
   max-height: calc(var(--board-height) + 110px);
@@ -151,6 +191,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   overflow-wrap: anywhere;
 }
 #formulas button:focus-visible { outline-offset: -2px; }
+#record-start { margin-block-start: 5px; }
 
 .sr-only {
   position: absolute;
@@ -160,19 +201,63 @@ button:disabled { opacity: 0.45; cursor: default; }
   clip-path: inset(50%);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1000px) and (orientation: landscape) and (pointer: coarse) {
   .workspace {
-    --board-height: clamp(265px, 82vw, 500px);
+    --cube-mobile-layout: 1;
+    --formula-width: clamp(82px, 22vw, 144px);
+    --mobile-padding: 12px;
+    position: relative;
+    height: 100dvh;
     grid-template-columns: minmax(0, 1fr);
-    gap: 25px;
-    padding: 15px 16px 22px;
+    grid-template-rows: minmax(0, 1fr);
+    padding: var(--mobile-padding);
+    overflow: hidden;
   }
-  #formula-field { grid-column: 1; }
-  #formulas { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
+  .game { display: grid; align-self: stretch; grid-template-rows: minmax(0, 1fr) auto auto; }
+  .stage {
+    grid-template-columns: var(--formula-offset, 0px) var(--tool-rail) minmax(0, 1fr) var(--tool-rail);
+    grid-template-rows: 34px 16px minmax(0, 1fr);
+  }
+  .stage-heading { grid-column: 1 / 4; }
+  .stats { grid-column: 3 / -1; }
+  .toolbar { grid-column: 2; }
+  .board, #graphics-error { grid-column: 2 / -1; height: 100%; min-height: 0; }
+  .toolbar, .game-actions { z-index: 1; pointer-events: none; }
+  .toolbar .icon-button:enabled, .game-actions .icon-button:enabled { pointer-events: auto; }
+  .stage .icon-button,
+  .stage .icon-button:hover:not(:disabled),
+  .stage #formula-toggle[aria-expanded="true"] { background: transparent; }
+  .workspace:has(#formula-field[data-open="true"]:not([hidden])) .stage {
+    --formula-offset: calc(var(--formula-width) + 6px);
+    --formula-panel-open: 1;
+  }
+  #formula-toggle { display: grid; }
+  #formula-field {
+    position: absolute;
+    grid-column: auto;
+    inset-block: calc(var(--mobile-padding) + 62px) calc(var(--mobile-padding) + 83px);
+    inset-inline-start: var(--mobile-padding);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: var(--formula-width);
+    padding-inline-end: 3px;
+    border-inline-end: 1px solid var(--line);
+  }
+  #formula-field[data-open="false"] { display: none; }
+  #formulas { max-height: none; overscroll-behavior: contain; }
+  #formula-label { padding-inline: 4px; }
+  #formulas button { padding-inline: 4px; }
 }
 
 @media (max-width: 400px) {
   .workspace { --tool-rail: 36px; }
   .stats { gap: 11px; }
   .face-selector { gap: 0; }
+}
+
+@media (max-width: 760px) and (max-height: 450px), (max-width: 1000px) and (orientation: landscape) and (pointer: coarse) and (max-height: 450px) {
+  .workspace { --mobile-padding: 6px; }
+  .toolbar, .game-actions { gap: 1px; }
+  .icon-button, .face-selector button { min-height: 29px; }
+  #formula-field { inset-block-end: calc(var(--mobile-padding) + 65px); }
 }

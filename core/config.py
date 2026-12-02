@@ -37,11 +37,13 @@ class PluginConfig:
         }
 
     def save_formulas(self, formulas: dict[str, str]) -> None:
-        self._config.save_config(
-            {
-                "formulas": [
-                    {"__template_key": "formula", "name": name, "moves": moves}
-                    for name, moves in formulas.items()
-                ]
-            }
-        )
+        previous = self._config["formulas"]
+        entries = [
+            {"__template_key": "formula", "name": name, "moves": moves}
+            for name, moves in formulas.items()
+        ]
+        try:
+            self._config.save_config({"formulas": entries})
+        except OSError:
+            self._config["formulas"] = previous
+            raise

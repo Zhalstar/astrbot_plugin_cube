@@ -80,7 +80,7 @@ class CubePlugin(Star):
 
     @cube.command("打乱")
     async def break_cube(self, event: AstrMessageEvent):
-        """随机打乱魔方并开始计时"""
+        """随机打乱魔方，首次转动时开始计时"""
         yield self._play(event, "scramble")
 
     @cube.command("重置")

@@ -10,7 +10,6 @@ NET_POSITIONS = ((1, 1), (3, 1), (0, 1), (2, 1), (1, 0), (1, 2))
 
 
 class CubeRenderer:
-
     background = "black"
 
     def __init__(self, config: PluginConfig) -> None:

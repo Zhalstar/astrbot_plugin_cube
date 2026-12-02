@@ -67,7 +67,6 @@ class CubeService:
         if action == "scramble":
             while game.cube.is_solved():
                 game.cube.scramble(25)
-            game.started_at = time.monotonic()
         elif moves:
             self._turn(game, moves)
         elif action == "undo" and game.history:
@@ -101,17 +100,22 @@ class CubeService:
             game: Game being changed.
             moves: Validated single-turn letters.
         """
+        was_solved = game.started_at is None and game.cube.is_solved()
+        started_at = (
+            game.started_at if game.started_at is not None else time.monotonic()
+        )
         game.cube.rotate(moves)
+        solved = game.cube.is_solved()
         if game.started_at is None:
-            if game.cube.is_solved():
+            if was_solved and solved:
                 return
-            game.started_at = time.monotonic()
+            game.started_at = started_at
             game.elapsed_ms = 0
             game.move_count = 0
         game.move_count += len(moves)
         game.history.append(moves)
-        if game.cube.is_solved():
-            game.elapsed_ms = max(1, int((time.monotonic() - game.started_at) * 1000))
+        if solved:
+            game.elapsed_ms = max(1, int((time.monotonic() - started_at) * 1000))
             game.started_at = None
             game.history.clear()
 

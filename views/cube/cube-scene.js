@@ -32,7 +32,7 @@ function roundedBlock(half, radius, depth, bevel) {
 }
 
 export class CubeScene {
-  constructor(board, onFaceTurn, canTurn, onOrientationChange) {
+  constructor(board, onFaceTurn, canTurn, onOrientationChange, onGestureSnap) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, VIEW_CONFIG.maxPixelRatio));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -44,7 +44,7 @@ export class CubeScene {
     this.camera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 30);
     this.camera.position.z = 10;
     this.view = new THREE.Group();
-    this.view.rotation.set(VIEW_CONFIG.initialPitchRadians, VIEW_CONFIG.initialYawRadians, 0, "YXZ");
+    this.view.rotation.set(VIEW_CONFIG.initialPitchRadians, VIEW_CONFIG.initialYawRadians, 0, "XYZ");
     this.initialView = this.view.quaternion.clone();
     this.onOrientationChange = onOrientationChange;
     this.scene.add(this.view, new THREE.HemisphereLight(0xffffff, 0x8ba0bf, 2.2));
@@ -85,7 +85,12 @@ export class CubeScene {
     new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (!width || !height) return;
-      const vertical = VIEW_CONFIG.cameraHalfHeight * Math.max(1, height / width);
+      const style = getComputedStyle(board);
+      const mobile = style.getPropertyValue("--cube-mobile-layout").trim() === "1";
+      const panelOpen = style.getPropertyValue("--formula-panel-open").trim() === "1";
+      const halfHeight = mobile ? VIEW_CONFIG.mobileCameraHalfHeight : VIEW_CONFIG.desktopCameraHalfHeight;
+      const scale = panelOpen ? VIEW_CONFIG.formulaPanelCubeScale : 1;
+      const vertical = (halfHeight / scale) * Math.max(1, height / width);
       const horizontal = vertical * width / height;
       Object.assign(this.camera, { left: -horizontal, right: horizontal, top: vertical, bottom: -vertical });
       this.camera.updateProjectionMatrix();
@@ -112,6 +117,7 @@ export class CubeScene {
       const remainingDegrees = (magnitude - fullTurns) * 90;
       const snapForward = remainingDegrees > 0 && remainingDegrees >= VIEW_CONFIG.snapThresholdDegrees;
       const quarters = commit ? Math.sign(drag.turns) * (fullTurns + Number(snapForward)) : 0;
+      if (quarters) onGestureSnap(drag.face, quarters);
       const duration = Math.min(
         VIEW_CONFIG.snapMaxDurationMs,
         VIEW_CONFIG.snapDurationScaleMs * Math.sqrt(Math.abs(drag.turns - quarters)),
@@ -288,7 +294,7 @@ export class CubeScene {
     const screenNormals = FACE_NORMALS.map((normal) => normal.clone().applyQuaternion(this.view.quaternion));
     let front = 0;
     for (const [index, normal] of screenNormals.entries()) {
-      if (normal.z > screenNormals[front].z) front = index;
+      if (normal.z > screenNormals[front].z + 1e-10) front = index;
     }
     let up = -1;
     for (const [index, normal] of screenNormals.entries()) {
@@ -361,10 +367,10 @@ export class CubeScene {
     });
   }
 
-  async animate(moves, isFormula = false) {
+  async animate(moves, isFormula = false, isPreview = false) {
     const turns = moves.match(/([FBLRUDfblrud])\1?/g) || [];
     const speed = isFormula ? VIEW_CONFIG.formulaAnimationSpeed : 1;
-    if (speed <= 0 || turns.length > VIEW_CONFIG.maxAnimatedTurns || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!isPreview && (speed <= 0 || turns.length > VIEW_CONFIG.maxAnimatedTurns || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
 
     for (const turn of turns) {
       const move = turn[0];

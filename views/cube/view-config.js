@@ -15,13 +15,18 @@ export const VIEW_CONFIG = {
   snapMaxDurationMs: 150,
   quarterTurnDurationMs: 155,
   halfTurnDurationMs: 225,
+  doubleTapWindowMs: 180,
   // A multiplier below 1 slows formula playback down.
   formulaAnimationSpeed: 0.55,
   maxAnimatedTurns: 24,
 
-  initialPitchRadians: 0.43,
-  initialYawRadians: -0.63,
-  cameraHalfHeight: 2.65,
+  initialPitchRadians: Math.atan(Math.SQRT1_2),
+  initialYawRadians: Math.PI / 4,
+  // Smaller values make the cube look larger.
+  desktopCameraHalfHeight: 3,
+  mobileCameraHalfHeight: 2.5,
+  // Scale the cube only while the mobile formula panel is open.
+  formulaPanelCubeScale: 1,
   toneMappingExposure: 1.05,
   maxPixelRatio: 2,
 };
