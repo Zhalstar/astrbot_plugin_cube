@@ -32,6 +32,12 @@ _✨ AI玩魔方 ✨_
 
 重载插件会清空当前游戏进度。
 
+## 💡 界面展示
+
+<div align="center">
+<img width="80%" alt="tmpC844" src="https://github.com/user-attachments/assets/3ea461f9-346b-416f-bb2f-8694dcbc12d7" />
+</div>
+
 ## 👥 贡献指南
 
 - 🌟 Star 这个项目！（点右上角的星星，感谢支持！）
