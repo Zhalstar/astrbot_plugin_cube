@@ -1,4 +1,7 @@
 {
+  "metadata": {
+    "display_name": "AI Cube"
+  },
   "config": {
     "color_scheme": {
       "description": "Cube color scheme",
@@ -16,7 +19,7 @@
   },
   "views": {
     "cube": {
-      "title": "3×3 Cube",
+      "title": "AI Cube",
       "board": "3D cube",
       "boardHelp": "Drag along an outer layer to turn it, then release to snap it into place. Drag an edge tile along the middle row or column, drag a center tile, drag outside the cube, or use the arrow keys to orbit.",
       "graphicsUnavailable": "The 3D cube needs a browser with WebGL support.",

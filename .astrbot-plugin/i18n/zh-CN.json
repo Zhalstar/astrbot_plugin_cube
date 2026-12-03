@@ -1,7 +1,10 @@
 {
+  "metadata": {
+    "display_name": "AI玩魔方"
+  },
   "views": {
     "cube": {
-      "title": "三阶魔方",
+      "title": "AI玩魔方",
       "board": "3D 魔方",
       "boardHelp": "沿外层拖动可转层，松手时自动入位。沿中间行或列拖动棱块、拖动中心块或魔方外的区域，均可调整视角，也可使用方向键",
       "graphicsUnavailable": "无法启动 3D 魔方。请在支持 WebGL 的浏览器中打开。",
