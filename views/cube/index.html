@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AI玩魔方</title>
+    <title>三阶魔方</title>
     <link rel="stylesheet" href="style.css">
     <script type="module" src="app.js"></script>
   </head>
@@ -12,7 +12,7 @@
       <section class="game" aria-labelledby="cube-title">
         <div class="stage">
           <header class="stage-heading">
-            <h1 id="cube-title"><img src="logo.png" alt="AI玩魔方" width="34" height="34"></h1>
+            <h1 id="cube-title"><img src="logo.png" alt="三阶魔方" width="34" height="34"></h1>
             <span id="game-status" class="game-status" role="status"></span>
             <span id="current-front" role="img" hidden></span>
           </header>
@@ -26,6 +26,13 @@
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect width="18" height="18" x="3" y="3" rx="2"/>
                 <path d="M9 3v18"/>
+              </svg>
+            </button>
+            <button id="smart-view" class="icon-button" type="button" data-action="smartView" aria-pressed="true" disabled>
+              <!-- Lucide Video icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+                <rect x="2" y="6" width="14" height="12" rx="2"/>
               </svg>
             </button>
             <button id="auto-orbit" class="icon-button" type="button" data-action="autoOrbit" aria-pressed="false" disabled>
@@ -45,6 +52,13 @@
             </button>
           </div>
           <div class="game-actions">
+            <button id="algorithm-toggle" class="icon-button" type="button" data-action="algorithm" aria-controls="algorithm-field" aria-expanded="false" disabled>
+              <!-- Lucide Panel Right icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                <path d="M15 3v18"/>
+              </svg>
+            </button>
             <button class="icon-button" type="button" data-action="reset" aria-haspopup="dialog" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 1 9 9 9.75 9.75 0 0 1-6.74-2.74L3 15m0 6v-6h6"/>
@@ -67,7 +81,7 @@
           <p id="graphics-error" data-i18n="graphicsUnavailable" role="alert" hidden></p>
           <div class="operation-display">
             <output id="operation"></output>
-            <p id="ai-explanation" role="status"></p>
+            <p id="solve-feedback" role="status"></p>
           </div>
         </div>
 
@@ -78,16 +92,14 @@
             <button id="record-confirm" type="button" data-i18n="confirm"></button>
           </div>
           <div class="turn-controls">
-            <button class="icon-button ai-button" type="button" data-action="ai_turn" data-label="aiTurn" disabled>
-              <!-- Lucide Sparkles icon (ISC) -->
+            <button class="icon-button solve-button" type="button" data-action="solve_step" data-label="solveStep" disabled>
+              <!-- Lucide Step Forward icon (ISC) -->
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>
-                <path d="M20 2v4m2-2h-4"/>
-                <circle cx="4" cy="20" r="2"/>
+                <path d="M6 4l12 8-12 8V4zM18 4v16"/>
               </svg>
             </button>
             <div id="faces" class="face-selector"></div>
-            <button class="icon-button ai-button" type="button" data-action="ai_solve" data-label="aiSolve" disabled>
+            <button class="icon-button solve-button" type="button" data-action="solve" disabled>
               <!-- Lucide Package Check icon (ISC) -->
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 22V12"/>
@@ -105,10 +117,17 @@
         </div>
       </section>
 
-      <aside id="formula-field" aria-labelledby="formula-label" data-open="false" hidden>
+      <aside id="formula-field" class="side-panel" aria-labelledby="formula-label" data-open="false" hidden>
         <h2 id="formula-label" data-i18n="formula"></h2>
-        <div id="formulas">
+        <div id="formulas" class="side-list">
           <button id="record-start" type="button" data-i18n="recordFormula" disabled></button>
+        </div>
+      </aside>
+      <aside id="algorithm-field" class="side-panel" aria-labelledby="algorithm-label" data-open="false">
+        <h2 id="algorithm-label" data-i18n="algorithm"></h2>
+        <div id="algorithms" class="side-list">
+          <p id="no-algorithms" data-i18n="noEnabledAlgorithms" hidden></p>
+          <button id="compare-action" class="solve-button" type="button" data-action="compare" data-i18n="compare" aria-haspopup="dialog" disabled></button>
         </div>
       </aside>
     </main>
@@ -120,6 +139,22 @@
           <button type="submit" value="cancel" variant="text" data-i18n="cancel" autofocus></button>
           <button id="confirm-action" type="submit" value="confirm" variant="tonal"></button>
         </div>
+      </form>
+    </dialog>
+    <dialog id="solver-comparison" aria-labelledby="comparison-title">
+      <h2 id="comparison-title" class="text-h3 pa-4 pb-0 pl-6" data-i18n="compare"></h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="algorithm"></th>
+            <th scope="col" data-i18n="moves"></th>
+            <th scope="col" data-i18n="solveTime"></th>
+          </tr>
+        </thead>
+        <tbody id="comparison-results"></tbody>
+      </table>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" variant="tonal" data-i18n="close" autofocus></button>
       </form>
     </dialog>
     <dialog id="formula-save" aria-labelledby="formula-save-title">

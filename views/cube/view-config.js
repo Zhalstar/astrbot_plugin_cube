@@ -7,6 +7,8 @@ export const VIEW_CONFIG = {
   orbitRadiansPerPixel: 0.008,
   orbitRadiansPerKey: 0.15,
   autoOrbitRadiansPerSecond: 0.45,
+  // Smaller values slow smart view. Set to 0 to skip camera motion.
+  smartViewDegreesPerSecond: 180,
   viewResetDurationMs: 360,
 
   // Degrees required to snap forward to the next quarter turn on release (0 to 90).
@@ -16,9 +18,10 @@ export const VIEW_CONFIG = {
   quarterTurnDurationMs: 155,
   halfTurnDurationMs: 225,
   doubleTapWindowMs: 180,
-  // A multiplier below 1 slows formula playback down.
-  formulaAnimationSpeed: 0.55,
-  maxAnimatedTurns: 24,
+  // Time per OBTM step for formulas and solutions, including camera motion. Set to 0 to skip playback.
+  playbackStepDurationMs: 300,
+  // Fraction of each playback step spent turning the layer.
+  playbackMotionFraction: 0.8,
 
   initialPitchRadians: Math.atan(Math.SQRT1_2),
   initialYawRadians: Math.PI / 4,

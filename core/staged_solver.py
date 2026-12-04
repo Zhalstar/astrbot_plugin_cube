@@ -1,15 +1,17 @@
 from collections.abc import Callable
 from itertools import groupby
-from threading import Lock
 
-from rubik_solver import Cube, init_solver, solve
+from rubik_solver import Cube
 
-from .model import CubeFaces
+from .algorithms.kociemba import KociembaSolver
+from .model import StageResult
 from .service import CubeService
 
 
-class CubeSolver:
-    """Compute and verify complete and staged 3x3 cube solutions."""
+class StagedSolver:
+    """Find progress toward the next layer-by-layer goal."""
+
+    _fallback_solver = KociembaSolver()
 
     # The solver's cubie arrays use these position orders.
     _EDGES = ("UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB", "FR", "FL", "BL", "BR")
@@ -29,52 +31,24 @@ class CubeSolver:
     _SIDE_ROTATIONS = tuple(
         str.maketrans("FRBL", "FRBL"[offset:] + "FRBL"[:offset]) for offset in range(4)
     )
-    _SOLVER_LOCK = Lock()
-    _FACE_ORDER = "FBLRUD"
 
     @classmethod
-    def to_facelets(cls, faces: CubeFaces) -> str:
-        """Convert CubeCore's sticker IDs to face letters in solver order.
-
-        Args:
-            faces: CubeCore's face rows, viewed from outside.
-
-        Returns:
-            The 54 sticker colors in URFDLB face order.
-        """
-        return "".join(
-            cls._FACE_ORDER[(sticker - 1) // 9]
-            for face in cls._SOLVER_ORDER
-            for row in faces[cls._FACE_ORDER.index(face)]
-            for sticker in row
-        )
-
-    @classmethod
-    def solve_facelets(
-        cls, facelets: str, formulas: dict[str, str] | None = None
-    ) -> tuple[str, str, tuple[str, ...]]:
-        """Solve a cube completely or reach its next verifiable goal.
+    def solve(cls, facelets: str, formulas: dict[str, str]) -> StageResult:
+        """Find and verify the next move sequence for an unsolved cube.
 
         Args:
             facelets: Row-major sticker colors in URFDLB face order.
-            formulas: Available formulas for a staged solve. None requests a full solve.
+            formulas: Available formulas for a staged solve.
 
         Returns:
-            Move notation and, for a staged solve, the goal and changed positions.
+            Move notation, the goal, and changed positions.
 
         Raises:
             ValueError: No verified solution could be found.
         """
-        # The library builds shared lookup tables on its first call.
-        with cls._SOLVER_LOCK:
-            init_solver()
+        cls._fallback_solver.prepare()
         cube = Cube.from_string(facelets)
-        if formulas is not None:
-            return cls._find_stage(cube, formulas)
-        notation = solve(cube, max_depth=30)
-        if not notation or not cube.move(notation).is_solved():
-            raise ValueError("ai_solve_failed")
-        return notation, "", ()
+        return cls._find_stage(cube, formulas)
 
     @classmethod
     def _stage_progress(cls, cube: Cube, stage: int) -> int:
@@ -98,9 +72,7 @@ class CubeSolver:
         )
 
     @classmethod
-    def _find_stage(
-        cls, cube: Cube, formulas: dict[str, str]
-    ) -> tuple[str, str, tuple[str, ...]]:
+    def _find_stage(cls, cube: Cube, formulas: dict[str, str]) -> StageResult:
         """Find a sequence that improves the first unfinished stage.
 
         Args:
@@ -153,9 +125,9 @@ class CubeSolver:
         if result is None:
             result = cls._find_solution_prefix(cube, improvement)
         if result is None:
-            raise ValueError("ai_solve_failed")
+            raise ValueError("solve_failed")
         notation, pieces = result
-        return notation, name, pieces
+        return StageResult(notation, name, pieces)
 
     @classmethod
     def _search_short_turns(
@@ -298,8 +270,9 @@ class CubeSolver:
                                 best_length = length
         return best
 
-    @staticmethod
+    @classmethod
     def _find_solution_prefix(
+        cls,
         cube: Cube,
         improvement: Callable[[Cube], tuple[str, ...]],
     ) -> tuple[str, tuple[str, ...]] | None:
@@ -312,7 +285,7 @@ class CubeSolver:
         Returns:
             The improving prefix and its new positions, or None.
         """
-        solution = solve(cube, max_depth=30)
+        solution = cls._fallback_solver.solve(cube.as_string())
         if solution and cube.clone().move(solution).is_solved():
             candidate = cube.clone()
             prefix = []

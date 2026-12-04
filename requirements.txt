@@ -1,2 +1,4 @@
 cube-rs>=0.1.0,<0.2.0
 rubik-solver-py>=0.1.1,<0.2.0
+pycuber==0.2.2
+magiccube==1.2.0

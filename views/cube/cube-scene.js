@@ -1,4 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
+import { planTurnViews } from "./smart-view.js";
 import { VIEW_CONFIG } from "./view-config.js";
 
 export const FACE_ORDER = "FBLRUD";
@@ -102,6 +103,8 @@ export class CubeScene {
     this.draggingLayer = false;
     this.autoOrbitFrame = 0;
     this.viewResetFrame = 0;
+    this.smartView = true;
+    this.followingTurns = false;
     const finishGesture = async (commit) => {
       const drag = this.gesture;
       this.gesture = null;
@@ -117,7 +120,9 @@ export class CubeScene {
       const remainingDegrees = (magnitude - fullTurns) * 90;
       const snapForward = remainingDegrees > 0 && remainingDegrees >= VIEW_CONFIG.snapThresholdDegrees;
       const quarters = commit ? Math.sign(drag.turns) * (fullTurns + Number(snapForward)) : 0;
-      if (quarters) onGestureSnap(drag.face, quarters);
+      const suffix = ["", "", "2", "'"][((quarters % 4) + 4) % 4];
+      const turn = quarters % 4 ? drag.face + suffix : "";
+      if (turn) onGestureSnap(turn);
       const duration = Math.min(
         VIEW_CONFIG.snapMaxDurationMs,
         VIEW_CONFIG.snapDurationScaleMs * Math.sqrt(Math.abs(drag.turns - quarters)),
@@ -128,7 +133,7 @@ export class CubeScene {
         this.finishTurn(drag.pivot);
         this.draggingLayer = false;
       }
-      if (quarters) onFaceTurn((drag.face + (quarters < 0 ? "'" : "")).repeat(Math.abs(quarters)));
+      if (turn) onFaceTurn(turn);
     };
     const raycaster = new THREE.Raycaster();
     // Treat the grooves between stickers as part of the cube's hit area.
@@ -147,6 +152,7 @@ export class CubeScene {
         point = null;
       }
       if (point && !canTurn()) return;
+      this.followingTurns = false;
       this.draggingLayer = Boolean(point);
       this.gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, point };
       board.setPointerCapture(event.pointerId);
@@ -240,6 +246,7 @@ export class CubeScene {
     const axis = new THREE.Vector3(pitch, yaw, 0);
     const angle = axis.length();
     if (!angle) return;
+    this.followingTurns = false;
     // Premultiply so the orbit axes stay aligned with the screen as the cube turns.
     const rotation = new THREE.Quaternion().setFromAxisAngle(axis.divideScalar(angle), angle);
     this.view.quaternion.premultiply(rotation);
@@ -248,6 +255,7 @@ export class CubeScene {
 
   resetView() {
     if (this.gesture || this.viewResetFrame) return;
+    this.followingTurns = false;
 
     const from = this.view.quaternion.clone();
     const duration = VIEW_CONFIG.viewResetDurationMs;
@@ -273,6 +281,7 @@ export class CubeScene {
     cancelAnimationFrame(this.autoOrbitFrame);
     this.autoOrbitFrame = 0;
     if (!enabled) return;
+    this.followingTurns = false;
 
     const axis = FACE_NORMALS[FACE_ORDER.indexOf("U")];
     let previousTime = null;
@@ -286,6 +295,11 @@ export class CubeScene {
       this.autoOrbitFrame = requestAnimationFrame(frame);
     };
     this.autoOrbitFrame = requestAnimationFrame(frame);
+  }
+
+  setSmartView(enabled) {
+    this.smartView = enabled;
+    if (!enabled) this.followingTurns = false;
   }
 
   draw() {
@@ -347,41 +361,72 @@ export class CubeScene {
     pivot.removeFromParent();
   }
 
-  async animateTurn(pivot, axis, from, to, duration) {
-    if (!duration || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  async animateTurn(pivot, axis, from, to, duration, sampleView = null, stepDuration = duration) {
+    if (!stepDuration || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       pivot.setRotationFromAxisAngle(axis, to);
       this.draw();
       return;
     }
     await new Promise((resolve) => {
       const start = performance.now();
+      const turnDelay = sampleView && axis.y !== 0 ? Math.min(stepDuration - duration, stepDuration * 0.1) : 0;
       const frame = (time) => {
-        const progress = THREE.MathUtils.clamp((time - start) / duration, 0, 1);
-        const ease = progress * progress * (3 - 2 * progress);
+        const elapsed = THREE.MathUtils.clamp(time - start, 0, stepDuration);
+        const following = sampleView && this.followingTurns;
+        if (following) sampleView(this.view.quaternion, elapsed);
+        const ease = duration ? THREE.MathUtils.smoothstep(elapsed - turnDelay, 0, duration) : 1;
         pivot.setRotationFromAxisAngle(axis, THREE.MathUtils.lerp(from, to, ease));
         this.draw();
-        if (progress < 1) requestAnimationFrame(frame);
-        else resolve();
+        if (ease < 1 || (following && elapsed < stepDuration)) requestAnimationFrame(frame);
+        else {
+          const remaining = start + stepDuration - performance.now();
+          if (remaining > 0) setTimeout(resolve, remaining);
+          else resolve();
+        }
       };
       requestAnimationFrame(frame);
     });
   }
 
-  async animate(moves, isFormula = false, isPreview = false, maxTurns = VIEW_CONFIG.maxAnimatedTurns) {
-    const turns = moves.match(/([FBLRUDfblrud])\1?/g) || [];
-    const speed = isFormula ? VIEW_CONFIG.formulaAnimationSpeed : 1;
-    if (!isPreview && (speed <= 0 || turns.length > maxTurns || window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  async animate(moves, { isPreview = false, playbackNotation = "" } = {}) {
+    if (!isPreview && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const stepDuration = playbackNotation ? VIEW_CONFIG.playbackStepDurationMs : undefined;
+    if (stepDuration !== undefined && stepDuration <= 0) return;
+    const motionFraction = THREE.MathUtils.clamp(VIEW_CONFIG.playbackMotionFraction, 0, 1);
 
-    for (const turn of turns) {
-      const move = turn[0];
-      const face = move.toUpperCase();
-      const axis = FACE_NORMALS[FACE_ORDER.indexOf(face)];
-      const twice = turn.length === 2;
-      const angle = (move === face ? -1 : 1) * (twice ? 2 : 1) * QUARTER_TURN;
-      const pivot = this.beginTurn(axis);
-      const duration = twice ? VIEW_CONFIG.halfTurnDurationMs : VIEW_CONFIG.quarterTurnDurationMs;
-      await this.animateTurn(pivot, axis, 0, angle, duration / speed);
-      this.finishTurn(pivot);
+    // Keep written turn boundaries so R R takes two steps and R2 takes one.
+    const turns = playbackNotation
+      ? Array.from(
+        playbackNotation.replace(/\s+/g, "").matchAll(/([FBLRUDfblrud])(2)?(['′’])?/g),
+        ([, face, twice, inverse]) => (inverse ? face.toLowerCase() : face).repeat(twice ? 2 : 1),
+      )
+      : moves.match(/([FBLRUDfblrud])\1?/g) || [];
+
+    const axes = turns.map(([move]) => FACE_NORMALS[FACE_ORDER.indexOf(move.toUpperCase())]);
+    this.followingTurns = stepDuration > 0 && this.smartView && VIEW_CONFIG.smartViewDegreesPerSecond > 0
+      && !this.gesture && !this.viewResetFrame && !this.autoOrbitFrame;
+    try {
+      const camera = this.followingTurns
+        ? planTurnViews(this.view.quaternion, axes, stepDuration, VIEW_CONFIG.smartViewDegreesPerSecond)
+        : null;
+      for (const [index, turn] of turns.entries()) {
+        const move = turn[0];
+        const axis = axes[index];
+        const twice = turn.length === 2;
+        const angle = (move === move.toUpperCase() ? -1 : 1) * (twice ? 2 : 1) * QUARTER_TURN;
+        const pivot = this.beginTurn(axis);
+        const duration = stepDuration !== undefined
+          ? stepDuration * motionFraction
+          : twice ? VIEW_CONFIG.halfTurnDurationMs : VIEW_CONFIG.quarterTurnDurationMs;
+        const sampleView = this.followingTurns ? camera?.[index] : null;
+        try {
+          await this.animateTurn(pivot, axis, 0, angle, duration, sampleView, stepDuration);
+        } finally {
+          this.finishTurn(pivot);
+        }
+      }
+    } finally {
+      this.followingTurns = false;
     }
   }
 }

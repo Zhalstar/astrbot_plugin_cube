@@ -1,11 +1,11 @@
 name: astrbot_plugin_cube
-display_name: AI玩魔方
-desc: 三阶魔方插件，可在面板中或群聊里玩转魔方，可通过 AI 学习魔方还原方法
+display_name: 三阶魔方
+desc: 三阶魔方还原算法比拼，可对比同一局面的解法、步数和用时，也可分段练习
 help: 略
-version: v2.0.4
+version: v2.0.5
 author: 饰乐
 repo: https://github.com/Zhalstar/astrbot_plugin_cube
 views:
   - name: cube
     target: plugin_page
-    title: AI玩魔方
+    title: 三阶魔方

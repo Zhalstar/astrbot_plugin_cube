@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "display_name": "AI Cube"
+    "display_name": "3×3 Cube"
   },
   "config": {
     "color_scheme": {
@@ -8,23 +8,28 @@
       "hint": "Sets the sticker colors. Classic uses traditional colors, Bright speedcube uses vivid colors, and Macaron uses soft pastels.",
       "labels": ["Classic", "Bright speedcube", "Macaron"]
     },
-    "llm_provider_id": {
-      "description": "LLM provider",
-      "hint": "Adds context to the solve explanation. Leave blank to use the default AstrBot chat provider."
+    "enabled_algorithms": {
+      "description": "Enabled solvers",
+      "hint": "Select the solvers available for complete solves and comparisons.",
+      "labels": ["Kociemba two-phase", "Thistlethwaite four-phase", "CFOP", "Layer by layer", "Petrus", "ZZ", "Roux", "IDA* (optimal)"]
     },
-    "ai_timeout": {
-      "description": "AI timeout (seconds)",
-      "hint": "Maximum wait for a model response. Enter a positive whole number."
+    "solve_algorithm": {
+      "description": "Default solver",
+      "hint": "Choose an enabled solver for complete solves in the dashboard.",
+      "labels": ["Kociemba two-phase", "Thistlethwaite four-phase", "CFOP", "Layer by layer", "Petrus", "ZZ", "Roux", "IDA* (optimal)"]
+    },
+    "solve_timeout": {
+      "description": "Time limit per solver (seconds)"
     }
   },
   "views": {
     "cube": {
-      "title": "AI Cube",
+      "title": "3×3 Cube",
       "board": "3D cube",
       "boardHelp": "Drag along an outer layer to turn it, then release to snap it into place. Drag an edge tile along the middle row or column, drag a center tile, drag outside the cube, or use the arrow keys to orbit.",
       "graphicsUnavailable": "The 3D cube needs a browser with WebGL support.",
       "time": "Time",
-      "moves": "Turns",
+      "moves": "Turns (OBTM)",
       "scramble": "Scramble",
       "undo": "Undo last move",
       "reset": "Reset",
@@ -42,13 +47,45 @@
       "confirmTitle": { "reset": "Reset the cube?", "scramble": "Scramble the cube?" },
       "confirmMessage": { "reset": "Return the cube to its solved state and clear the move count and timer.", "scramble": "Inspect the scrambled cube. The timer starts on your first turn." },
       "autoOrbit": "Auto-rotate view",
+      "smartView": "Follow face turns",
       "resetView": "Return to recommended view",
       "turn": "Turn faces",
-      "aiTurn": "Let AI play",
-      "aiSolve": "Let AI solve",
-      "aiThinking": "AI is playing",
-      "aiSolveFailed": "Could not find a solution. Try again.",
-      "aiSolveFallback": "The two-phase solver first reaches a position that can be solved with fewer types of turns, then completes the solve. The AI explanation is unavailable.",
+      "solveStep": "Solve in stages",
+      "solve": "Solve cube",
+      "solving": "Solving",
+      "solveFailed": "Could not find a solution. Try again.",
+      "solveComplete": "{algorithm} found a solution in {turns} turns.",
+      "compare": "Compare solvers",
+      "comparing": "Comparing solvers",
+      "algorithm": "Algorithm",
+      "algorithms": {
+        "kociemba": "Kociemba two-phase",
+        "thistlethwaite": "Thistlethwaite four-phase",
+        "cfop": "CFOP",
+        "layer_by_layer": "Layer by layer",
+        "petrus": "Petrus",
+        "zz": "ZZ",
+        "roux": "Roux",
+        "ida_star": "IDA* (optimal)"
+      },
+      "solveTime": "Time (ms)",
+      "solution": "Solution",
+      "noSolution": "Solve failed",
+      "noEnabledAlgorithms": "Enable at least one solver in the plugin settings.",
+      "solveAlgorithmDisabled": "This solver is disabled. Choose another one in the sidebar or enable it in the plugin settings.",
+      "searchTimedOut": "Time limit reached",
+      "optimalSolution": "Proven shortest",
+      "close": "Close",
+      "pieceSeparator": ", ",
+      "solveStages": {
+        "cross": "Bottom cross edges {pieces} are solved.",
+        "bottom_corners": "Bottom corners {pieces} are solved.",
+        "middle_edges": "Middle layer edges {pieces} are solved.",
+        "top_edge_orientation": "Top edges at {pieces} are now oriented.",
+        "top_corner_orientation": "Top corners at {pieces} are now oriented.",
+        "top_corner_position": "Top corners {pieces} are solved.",
+        "top_edge_position": "Top edges {pieces} are solved."
+      },
       "cubeChanged": "The board changed and has been refreshed. Try again.",
       "cubeAlreadySolved": "The cube is already solved.",
       "currentFront": "Current front:",

@@ -5,6 +5,7 @@ from astrbot.core.message.components import Image, Plain
 from astrbot.core.platform.astr_message_event import AstrMessageEvent
 
 from .core.config import PluginConfig
+from .core.model import CubeAction, CubeStatus
 from .core.render import CubeRenderer
 from .core.service import CubeService
 from .core.web_controller import WebController
@@ -22,9 +23,9 @@ class CubePlugin(Star):
         pass
 
     async def terminate(self) -> None:
-        pass
+        await self.service.close()
 
-    def _play(self, event: AstrMessageEvent, action: str, notation: str = ""):
+    def _play(self, event: AstrMessageEvent, action: CubeAction, notation: str = ""):
         group = event.get_group_id()
         scope = (
             f"chat:{event.get_platform_id()}:{'group' if group else 'private'}",
@@ -37,17 +38,17 @@ class CubePlugin(Star):
 
         duration = f"{state.elapsed_ms / 1000:.3f} 秒"
         message = ""
-        if action == "scramble":
+        if action == CubeAction.SCRAMBLE:
             message = "已打乱魔方"
-        elif action == "reset":
+        elif action == CubeAction.RESET:
             message = "已重置魔方"
-        elif action == "undo":
+        elif action == CubeAction.UNDO:
             message = f"已撤销 {state.moves}" if state.moves else "没有可撤销的操作"
-        elif state.status == "solved":
+        elif state.status == CubeStatus.SOLVED:
             message = f"还原成功！耗时 {duration}"
         elif state.moves:
             message = f"操作：{state.moves}"
-        elif state.status == "playing":
+        elif state.status == CubeStatus.PLAYING:
             message = f"当前耗时：{duration}"
 
         chain: list = [Plain(message)] if message else []
@@ -61,7 +62,7 @@ class CubePlugin(Star):
     @cube.command("状态")
     async def cube_status(self, event: AstrMessageEvent):
         """查看当前魔方状态"""
-        yield self._play(event, "state")
+        yield self._play(event, CubeAction.STATE)
 
     @cube.command("转动")
     async def start_cube(self, event: AstrMessageEvent, notation: str = ""):
@@ -70,23 +71,25 @@ class CubePlugin(Star):
             yield event.plain_result("使用格式：魔方 转动 转动序列或公式名")
             return
         notation = event.message_str.split(maxsplit=2)[2].strip()
-        action = "formula" if notation in self.cfg.formulas else "turn"
+        action = (
+            CubeAction.FORMULA if notation in self.cfg.formulas else CubeAction.TURN
+        )
         yield self._play(event, action, notation)
 
     @cube.command("撤销")
     async def back_cube(self, event: AstrMessageEvent):
         """撤销上一次魔方操作"""
-        yield self._play(event, "undo")
+        yield self._play(event, CubeAction.UNDO)
 
     @cube.command("打乱")
     async def break_cube(self, event: AstrMessageEvent):
         """随机打乱魔方，首次转动时开始计时"""
-        yield self._play(event, "scramble")
+        yield self._play(event, CubeAction.SCRAMBLE)
 
     @cube.command("重置")
     async def reset_cube(self, event: AstrMessageEvent):
         """将魔方恢复到初始状态"""
-        yield self._play(event, "reset")
+        yield self._play(event, CubeAction.RESET)
 
     @cube.command("公式")
     async def list_formula(self, event: AstrMessageEvent):

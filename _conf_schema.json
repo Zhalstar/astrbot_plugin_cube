@@ -15,23 +15,77 @@
     ],
     "default": "speedcube"
   },
-  "llm_provider_id": {
-    "description": "LLM 提供商",
-    "hint": "用于补充还原说明。留空使用 AstrBot 的默认对话提供商。",
-    "type": "string",
-    "_special": "select_provider",
-    "default": ""
+  "enabled_algorithms": {
+    "description": "启用算法",
+    "hint": "勾选要用于完整还原和算法比拼的算法。",
+    "type": "list",
+    "render_type": "checkbox",
+    "options": [
+      "kociemba",
+      "thistlethwaite",
+      "cfop",
+      "layer_by_layer",
+      "petrus",
+      "zz",
+      "roux",
+      "ida_star"
+    ],
+    "labels": [
+      "Kociemba 两阶段",
+      "Thistlethwaite 四阶段",
+      "CFOP",
+      "层先法",
+      "Petrus",
+      "ZZ",
+      "Roux（桥式）",
+      "IDA*（最短解）"
+    ],
+    "default": [
+      "kociemba",
+      "thistlethwaite",
+      "cfop",
+      "layer_by_layer",
+      "petrus",
+      "zz",
+      "roux"
+    ]
   },
-  "ai_timeout": {
-    "description": "AI 超时时间（秒）",
-    "hint": "等待模型回复的最长时间，填写正整数。",
+  "solve_algorithm": {
+    "description": "默认还原算法",
+    "hint": "用于面板的完整还原。所选算法需要在「启用算法」中勾选。",
+    "type": "string",
+    "options": [
+      "kociemba",
+      "thistlethwaite",
+      "cfop",
+      "layer_by_layer",
+      "petrus",
+      "zz",
+      "roux",
+      "ida_star"
+    ],
+    "labels": [
+      "Kociemba 两阶段",
+      "Thistlethwaite 四阶段",
+      "CFOP",
+      "层先法",
+      "Petrus",
+      "ZZ",
+      "Roux（桥式）",
+      "IDA*（最短解）"
+    ],
+    "default": "kociemba"
+  },
+  "solve_timeout": {
+    "description": "算法求解超时（秒）",
+    "hint": "算法求解时间超过此值时，终止求解，避免长时间等待",
     "type": "int",
     "slider": {
-      "min": 1,
-      "max": 120,
+      "min": 3,
+      "max": 60,
       "step": 1
     },
-    "default": 45
+    "default": 10
   },
   "formulas": {
     "description": "魔方公式",

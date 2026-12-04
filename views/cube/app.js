@@ -6,14 +6,22 @@ const endpoint = "cube/game";
 const board = document.querySelector("#board");
 const clock = document.querySelector("#time");
 const status = document.querySelector("#game-status");
+const PLAYING_STATUS = "playing";
 const operation = document.querySelector("#operation");
 const error = document.querySelector("#error");
 const retry = document.querySelector("#retry");
-const aiExplanation = document.querySelector("#ai-explanation");
-const aiButtons = document.querySelectorAll(".ai-button");
+const solveFeedback = document.querySelector("#solve-feedback");
+const comparison = document.querySelector("#solver-comparison");
+const comparisonResults = document.querySelector("#comparison-results");
 const formulaList = document.querySelector("#formulas");
 const formulaField = document.querySelector("#formula-field");
 const formulaToggle = document.querySelector("#formula-toggle");
+const algorithmToggle = document.querySelector("#algorithm-toggle");
+const algorithmField = document.querySelector("#algorithm-field");
+const algorithmList = document.querySelector("#algorithms");
+const noAlgorithms = document.querySelector("#no-algorithms");
+const compareAction = document.querySelector("#compare-action");
+const sidePanels = [[formulaToggle, formulaField], [algorithmToggle, algorithmField]];
 const confirmDialog = document.querySelector("#game-confirm");
 const recordStart = document.querySelector("#record-start");
 const recordActions = document.querySelector("#record-actions");
@@ -28,25 +36,24 @@ const localize = (key) => bridge.t("views.cube." + key);
 let state = null;
 let receivedAt = 0;
 let errorKey = "";
-let errorFromAI = false;
+let solveError = false;
 let busy = false;
-let aiPending = false;
-let animatingAiResult = null;
+let solving = "";
+let animatingSolution = null;
 const turnQueue = [];
 const turnSequence = [];
 let activeOperation = "";
 let recording = null;
 let turnTimer = 0;
 let renderedFormulas = "";
+let renderedAlgorithms = "";
 let scene;
 try {
   scene = new CubeScene(
     board, (turn) => perform("turn", turn, true), () => state && !busy && !turnQueue.length,
-    updateOrientation, (face, quarters) => {
-      const relativeFace = FACE_ORDER[(recording?.orientation ?? scene.orientation).indexOf(face)];
-      const count = Math.abs(quarters);
-      activeOperation = Array(Math.floor(count / 2)).fill(relativeFace + "2")
-        .concat(count % 2 ? [relativeFace + (quarters < 0 ? "′" : "")] : []).join(" ");
+    updateOrientation, (turn) => {
+      const relativeFace = FACE_ORDER[(recording?.orientation ?? scene.orientation).indexOf(turn[0])];
+      activeOperation = relativeFace + turn.slice(1).replace("'", "′");
       updateOperation();
     },
   );
@@ -64,7 +71,7 @@ for (const [suffix, label] of [["", "clockwise"], ["'", "counterclockwise"]]) {
     button.disabled = true;
     button.textContent = face + (suffix ? "′" : "");
     button.addEventListener("click", () => {
-      if (!state || !scene?.orientation || scene.draggingLayer) return;
+      if (!state || !scene?.orientation || scene.draggingLayer || solving) return;
       const notation = (recording?.orientation ?? scene.orientation)[index] + suffix;
       const now = performance.now();
       const previous = turnQueue.at(-1);
@@ -89,7 +96,7 @@ function updateOperation() {
   const manual = [...turnSequence, ...queued].join(" ");
   const text = recording
     ? [...recording.moves.map(({ symbol }) => symbol), activeOperation, ...queued].filter(Boolean).join(" ")
-    : activeOperation || manual || (!busy && !errorKey ? state?.ai_notation ?? "" : "");
+    : activeOperation || manual || (!busy && !errorKey ? state?.solution?.notation ?? "" : "");
   if (operation.textContent !== text) {
     operation.textContent = text;
     operation.scrollLeft = recording || (!activeOperation && manual) ? operation.scrollWidth : 0;
@@ -131,47 +138,51 @@ function formatTime(ms) {
 
 function updateClock() {
   const elapsed = (state?.elapsed_ms ?? 0) +
-    (state?.status === "playing" ? Math.floor(performance.now() - receivedAt) : 0);
+    (state?.status === PLAYING_STATUS ? Math.floor(performance.now() - receivedAt) : 0);
   clock.textContent = formatTime(elapsed);
 }
 
 function updateInterface() {
-  status.textContent = localize(aiPending ? "aiThinking" : recording ? "recording" : state?.status ?? "loading");
-  const showAiError = Boolean(errorKey && errorFromAI);
-  const aiResult = animatingAiResult ?? (busy ? null : state);
-  const showAiExplanation = !recording && !turnQueue.length && !errorKey && aiResult?.ai_notation;
-  error.hidden = !errorKey || showAiError;
+  status.textContent = localize(solving || (recording ? "recording" : state?.status ?? "loading"));
+  const showSolveError = Boolean(errorKey && solveError);
+  const solution = animatingSolution ?? (busy ? null : state?.solution);
+  error.hidden = !errorKey || showSolveError;
   error.textContent = error.hidden ? "" : localize(errorKey);
   retry.hidden = Boolean(state || busy || error.hidden);
-  aiExplanation.classList.toggle("is-error", showAiError);
-  const explanation = showAiError
-    ? localize(errorKey)
-    : showAiExplanation ? aiResult.ai_explanation || localize("aiSolveFallback") : "";
-  if (aiExplanation.textContent !== explanation) {
-    aiExplanation.textContent = explanation;
-    aiExplanation.scrollTop = 0;
+  solveFeedback.classList.toggle("is-error", showSolveError);
+  let feedback = showSolveError ? localize(errorKey) : "";
+  if (solution && !recording && !turnQueue.length && !errorKey) {
+    feedback = solution.stage
+      ? localize("solveStages." + solution.stage).replace("{pieces}", solution.pieces.join(localize("pieceSeparator")))
+      : localize("solveComplete")
+        .replace("{algorithm}", localize("algorithms." + solution.algorithm))
+        .replace("{turns}", solution.turns);
+  }
+  if (solveFeedback.textContent !== feedback) {
+    solveFeedback.textContent = feedback;
+    solveFeedback.scrollTop = 0;
   }
   for (const button of document.querySelectorAll("main button:not(#retry)")) {
     button.disabled = !scene || !state || (button.dataset.action === "undo" && !(recording ? recording.moves.length : state.can_undo));
   }
-  const aiBlocked = busy || turnQueue.length > 0;
-  for (const button of aiButtons) {
-    button.disabled ||= Boolean(recording) || state?.is_solved === true;
-    // Keep the icons steady while a queued turn or animation blocks activation.
-    button.setAttribute("aria-disabled", String(button.disabled || aiBlocked));
+  // Temporary input locks keep the buttons at their normal opacity.
+  const actionBlocked = busy || turnQueue.length > 0;
+  for (const button of document.querySelectorAll(".solve-button")) {
+    button.disabled ||= Boolean(recording) || state?.is_solved === true
+      || (button === compareAction && !state?.enabled_algorithms.length);
+    button.setAttribute("aria-disabled", String(button.disabled || actionBlocked));
   }
-  if (aiPending) {
-    for (const button of document.querySelectorAll("#faces button, .game-actions button, [data-formula]")) {
-      button.disabled = true;
-    }
+  for (const button of document.querySelectorAll(".game-actions button[data-action]:not(#algorithm-toggle), [data-formula], #record-start")) {
+    button.disabled ||= Boolean(recording) && button.dataset.action !== "undo";
+    button.setAttribute("aria-disabled", String(button.disabled || actionBlocked));
+  }
+  for (const { button } of faceButtons) {
+    button.setAttribute("aria-disabled", String(button.disabled || Boolean(solving)));
   }
   recordActions.hidden = !recording;
-  recordCancel.disabled = busy;
-  recordConfirm.disabled = !recording?.moves.length || busy || Boolean(turnQueue.length);
-  recordStart.disabled = !scene || !state || aiPending || Boolean(recording);
-  for (const button of document.querySelectorAll('[data-formula], [data-action="reset"], [data-action="scramble"]')) {
-    button.disabled ||= Boolean(recording);
-  }
+  recordCancel.setAttribute("aria-disabled", String(recordCancel.disabled || busy));
+  recordConfirm.disabled ||= !recording?.moves.length;
+  recordConfirm.setAttribute("aria-disabled", String(recordConfirm.disabled || actionBlocked));
 }
 
 function renderGame() {
@@ -179,6 +190,22 @@ function renderGame() {
   updateOrientation();
   document.querySelector("#moves").textContent = state.move_count;
   renderFormulas();
+  const algorithmSignature = state.enabled_algorithms.join(" ");
+  if (algorithmSignature !== renderedAlgorithms) {
+    const buttons = state.enabled_algorithms.map((name) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "solve-button";
+      button.dataset.action = "solve";
+      button.dataset.algorithm = name;
+      button.dataset.i18n = "algorithms." + name;
+      button.textContent = localize(button.dataset.i18n);
+      return button;
+    });
+    algorithmList.replaceChildren(...buttons, noAlgorithms, compareAction);
+    renderedAlgorithms = algorithmSignature;
+  }
+  noAlgorithms.hidden = Boolean(state.enabled_algorithms.length);
   updateClock();
 }
 
@@ -206,7 +233,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
   if (turnQueue.length && action !== "turn") return;
   if (recording && (action !== "undo" && action !== "turn")) return;
   busy = true;
-  aiPending = action === "ai_turn" || action === "ai_solve";
+  solving = { compare: "comparing", solve_step: "solving", solve: "solving" }[action] ?? "";
   errorKey = "";
   updateInterface();
   try {
@@ -215,22 +242,20 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
         const { moves } = recording.moves.pop();
         updateOperation();
         const inverse = [...moves].reverse().map((move) => move === move.toUpperCase() ? move.toLowerCase() : move.toUpperCase()).join("");
-        await scene.animate(inverse, false, true);
+        await scene.animate(inverse, { isPreview: true });
       } else {
         const moves = [...notation.matchAll(/([FBLRUD])(2)?(')?/g)]
           .map(([, face, twice, prime]) => (prime ? face.toLowerCase() : face).repeat(twice ? 2 : 1)).join("");
         recording.moves.push({ moves, symbol: symbol || activeOperation });
         activeOperation = "";
         updateOperation();
-        if (!alreadyAnimated) await scene.animate(moves, false, true);
+        if (!alreadyAnimated) await scene.animate(moves, { isPreview: true });
       }
       return;
     }
-    let body = { action, revision: state?.revision };
-    if (aiPending) {
-      body.locale = bridge.getLocale();
-    } else {
-      body.notation = notation;
+    let body = { action, notation, revision: state?.revision };
+    if (action === "solve" && notation) {
+      body = { ...body, notation: "", algorithm: notation };
     }
     if (action === "formula") {
       const orientation = scene.orientation;
@@ -251,10 +276,38 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     updateOperation();
     const next = action === "state"
       ? await bridge.apiGet(endpoint)
-      : await bridge.apiPost(aiPending ? `${endpoint}/ai` : endpoint, body);
-    if (next.ai_notation) {
-      animatingAiResult = next;
-      activeOperation = next.ai_notation;
+      : await bridge.apiPost(endpoint, body);
+    if (action === "compare") {
+      comparisonResults.replaceChildren();
+      const formatTime = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
+      for (const result of next.results) {
+        const row = comparisonResults.insertRow();
+        const label = document.createElement("th");
+        label.scope = "row";
+        label.textContent = localize("algorithms." + result.algorithm);
+        row.append(label);
+        const turns = row.insertCell();
+        turns.textContent = result.turns ?? localize(result.timed_out ? "searchTimedOut" : "noSolution");
+        row.insertCell().textContent = result.elapsed_ms === null ? "–" : formatTime.format(result.elapsed_ms);
+        if (result.notation === null) continue;
+        const notationRow = comparisonResults.insertRow();
+        notationRow.className = "comparison-notation";
+        const notationCell = notationRow.insertCell();
+        notationCell.colSpan = 3;
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = localize(result.optimal ? "optimalSolution" : "solution");
+        const notation = document.createElement("code");
+        notation.textContent = result.notation;
+        details.append(summary, notation);
+        notationCell.append(details);
+      }
+      comparison.showModal();
+      return;
+    }
+    if (next.solution) {
+      animatingSolution = next.solution;
+      activeOperation = next.solution.notation;
       updateOperation();
       updateInterface();
     }
@@ -264,27 +317,32 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
           move === move.toUpperCase() ? move.toLowerCase() : move.toUpperCase()).join("")
         : next.moves;
       const responseTime = performance.now();
-      if (next.status === "playing" && state.status !== "playing") {
+      if (next.status === PLAYING_STATUS && state.status !== PLAYING_STATUS) {
         state.status = next.status;
         state.elapsed_ms = next.elapsed_ms;
         receivedAt = responseTime;
         updateClock();
         updateInterface();
       }
-      await scene.animate(moves, action === "formula", false, aiPending ? 30 : undefined);
-      if (next.status === "playing") next.elapsed_ms += Math.floor(performance.now() - responseTime);
+      await scene.animate(moves, {
+        playbackNotation: next.solution?.notation ?? (action === "formula" ? body.notation : ""),
+      });
+      if (next.status === PLAYING_STATUS) next.elapsed_ms += Math.floor(performance.now() - responseTime);
     }
     state = next;
     receivedAt = performance.now();
     renderGame();
   } catch (caught) {
     if (alreadyAnimated) scene.setState(state.faces, state.colors);
-    errorFromAI = aiPending;
+    solveError = Boolean(solving);
     errorKey = {
       invalid_moves: "invalidMoves",
       cube_changed: "cubeChanged",
       cube_already_solved: "cubeAlreadySolved",
-      ai_solve_failed: "aiSolveFailed",
+      solve_failed: "solveFailed",
+      no_enabled_algorithms: "noEnabledAlgorithms",
+      solve_algorithm_disabled: "solveAlgorithmDisabled",
+      solve_timed_out: "searchTimedOut",
     }[caught.message] || "requestFailed";
     if (caught.message === "cube_changed" || caught.message === "cube_already_solved") {
       turnQueue.length = 0;
@@ -298,8 +356,8 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     }
   } finally {
     busy = false;
-    aiPending = false;
-    animatingAiResult = null;
+    solving = "";
+    animatingSolution = null;
     activeOperation = "";
     if (!turnQueue.length) turnSequence.length = 0;
     updateOperation();
@@ -314,7 +372,7 @@ recordStart.addEventListener("click", () => {
   errorKey = "";
   formulaName.value = "";
   if (autoOrbit.getAttribute("aria-pressed") === "true") autoOrbit.click();
-  if (formulaToggle.getClientRects().length && formulaField.dataset.open === "true") formulaToggle.click();
+  if (formulaField.dataset.open === "true") formulaToggle.click();
   updateOrientation();
   updateOperation();
   updateInterface();
@@ -336,7 +394,7 @@ recordCancel.addEventListener("click", () => {
   faces.querySelector("button").focus();
 });
 recordConfirm.addEventListener("click", () => {
-  if (scene.draggingLayer) return;
+  if (recordConfirm.getAttribute("aria-disabled") === "true" || scene.draggingLayer) return;
   formulaSaveError.hidden = true;
   formulaDialog.showModal();
 });
@@ -356,7 +414,7 @@ document.querySelector("#formula-save-form").addEventListener("submit", async (e
     renderFormulas();
     finishRecording();
     formulaDialog.close();
-    if (formulaToggle.getClientRects().length && formulaField.dataset.open !== "true") formulaToggle.click();
+    if (formulaField.dataset.open !== "true") formulaToggle.click();
     formulaList.scrollTop = formulaList.scrollHeight;
     recordStart.focus();
   } catch (caught) {
@@ -373,14 +431,13 @@ document.querySelector("#formula-save-form").addEventListener("submit", async (e
 });
 formulaDialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 
-for (const button of aiButtons) {
-  button.addEventListener("click", () => {
-    if (button.getAttribute("aria-disabled") === "true") return;
-    perform(button.dataset.action);
-  });
-}
+document.querySelector("main").addEventListener("click", ({ target }) => {
+  const button = target.closest(".solve-button");
+  if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
+  perform(button.dataset.action, button.dataset.algorithm);
+});
 
-for (const button of document.querySelectorAll(".game-actions button")) {
+for (const button of document.querySelectorAll(".game-actions button:not(#algorithm-toggle)")) {
   button.addEventListener("click", () => {
     const { action } = button.dataset;
     if (action === "undo") {
@@ -400,9 +457,18 @@ confirmDialog.addEventListener("close", () => {
   if (confirmDialog.returnValue === "confirm") perform(confirmDialog.dataset.action);
 });
 
+const smartView = document.querySelector("#smart-view");
 const autoOrbit = document.querySelector("#auto-orbit");
+smartView.addEventListener("click", () => {
+  const enabled = smartView.getAttribute("aria-pressed") === "false";
+  if (enabled && autoOrbit.getAttribute("aria-pressed") === "true") autoOrbit.click();
+  scene.setSmartView(enabled);
+  smartView.setAttribute("aria-pressed", String(enabled));
+});
+
 autoOrbit.addEventListener("click", () => {
   const enabled = autoOrbit.getAttribute("aria-pressed") === "false";
+  if (enabled && smartView.getAttribute("aria-pressed") === "true") smartView.click();
   scene.setAutoOrbit(enabled);
   autoOrbit.setAttribute("aria-pressed", String(enabled));
 });
@@ -415,16 +481,21 @@ document.querySelector("#reset-view").addEventListener("click", () => {
 
 retry.addEventListener("click", () => perform("state"));
 
-formulaToggle.addEventListener("click", () => {
-  const open = formulaToggle.getAttribute("aria-expanded") === "false";
-  formulaToggle.setAttribute("aria-expanded", String(open));
-  formulaField.dataset.open = String(open);
-});
+for (const [toggle, panel] of sidePanels) {
+  toggle.addEventListener("click", () => {
+    const open = panel.dataset.open === "false";
+    for (const [otherToggle, otherPanel] of sidePanels) {
+      const expanded = open && otherPanel === panel;
+      otherPanel.dataset.open = String(expanded);
+      otherToggle.setAttribute("aria-expanded", String(expanded));
+    }
+  });
+}
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !formulaDialog.open && !confirmDialog.open && formulaField.dataset.open === "true" && formulaToggle.getClientRects().length) {
-    formulaToggle.click();
-    formulaToggle.focus();
-  }
+  if (event.key !== "Escape" || formulaDialog.open || confirmDialog.open || comparison.open) return;
+  const activePanel = sidePanels.find(([, panel]) => panel.dataset.open === "true");
+  activePanel?.[0].click();
+  activePanel?.[0].focus();
 });
 
 bridge.onContext(({ locale, i18n }) => {
