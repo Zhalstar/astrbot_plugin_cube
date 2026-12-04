@@ -1,10 +1,14 @@
-import { CubeScene, FACE_ORDER } from "./cube-scene.js";
+import { showComparison } from "./comparison.js";
+import { CubeScene } from "./cube-scene.js";
+import { expandTurns, FACE_ORDER, invertMoves } from "./notation.js";
 import { VIEW_CONFIG } from "./view-config.js";
 
 const bridge = window.AstrBotPluginView;
 const endpoint = "cube/game";
+const playButtons = ".solve-button, .game-actions button:not(#algorithm-toggle), [data-formula]";
 const board = document.querySelector("#board");
 const clock = document.querySelector("#time");
+const moveCount = document.querySelector("#moves");
 const status = document.querySelector("#game-status");
 const PLAYING_STATUS = "playing";
 const operation = document.querySelector("#operation");
@@ -12,7 +16,6 @@ const error = document.querySelector("#error");
 const retry = document.querySelector("#retry");
 const solveFeedback = document.querySelector("#solve-feedback");
 const comparison = document.querySelector("#solver-comparison");
-const comparisonResults = document.querySelector("#comparison-results");
 const formulaList = document.querySelector("#formulas");
 const formulaField = document.querySelector("#formula-field");
 const formulaToggle = document.querySelector("#formula-toggle");
@@ -22,7 +25,6 @@ const algorithmList = document.querySelector("#algorithms");
 const noAlgorithms = document.querySelector("#no-algorithms");
 const compareAction = document.querySelector("#compare-action");
 const sidePanels = [[formulaToggle, formulaField], [algorithmToggle, algorithmField]];
-const confirmDialog = document.querySelector("#game-confirm");
 const recordStart = document.querySelector("#record-start");
 const recordActions = document.querySelector("#record-actions");
 const recordCancel = document.querySelector("#record-cancel");
@@ -143,6 +145,8 @@ function updateClock() {
 }
 
 function updateInterface() {
+  const moves = state?.move_count ?? 0;
+  moveCount.textContent = localize(moves === 1 ? "moveCountOne" : "moveCount").replace("{count}", moves);
   status.textContent = localize(solving || (recording ? "recording" : state?.status ?? "loading"));
   const showSolveError = Boolean(errorKey && solveError);
   const solution = animatingSolution ?? (busy ? null : state?.solution);
@@ -162,33 +166,34 @@ function updateInterface() {
     solveFeedback.textContent = feedback;
     solveFeedback.scrollTop = 0;
   }
-  for (const button of document.querySelectorAll("main button:not(#retry)")) {
-    button.disabled = !scene || !state || (button.dataset.action === "undo" && !(recording ? recording.moves.length : state.can_undo));
-  }
   // Temporary input locks keep the buttons at their normal opacity.
+  const ready = Boolean(scene && state);
   const actionBlocked = busy || turnQueue.length > 0;
-  for (const button of document.querySelectorAll(".solve-button")) {
-    button.disabled ||= Boolean(recording) || state?.is_solved === true
-      || (button === compareAction && !state?.enabled_algorithms.length);
-    button.setAttribute("aria-disabled", String(button.disabled || actionBlocked));
-  }
-  for (const button of document.querySelectorAll(".game-actions button[data-action]:not(#algorithm-toggle), [data-formula], #record-start")) {
-    button.disabled ||= Boolean(recording) && button.dataset.action !== "undo";
+  for (const button of document.querySelectorAll(`${playButtons}, #record-start`)) {
+    const action = button.dataset.action;
+    button.disabled = !ready || (action === "undo"
+      ? !(recording ? recording.moves.length : state.can_undo)
+      : Boolean(recording) || (button.matches(".solve-button") && state.is_solved)
+        || (button === compareAction && !state.enabled_algorithms.length));
     button.setAttribute("aria-disabled", String(button.disabled || actionBlocked));
   }
   for (const { button } of faceButtons) {
-    button.setAttribute("aria-disabled", String(button.disabled || Boolean(solving)));
+    button.disabled = !ready;
+    button.setAttribute("aria-disabled", String(!ready || Boolean(solving)));
+  }
+  for (const button of document.querySelectorAll(".toolbar button, #algorithm-toggle")) {
+    button.disabled = !ready;
   }
   recordActions.hidden = !recording;
+  recordCancel.disabled = !ready;
   recordCancel.setAttribute("aria-disabled", String(recordCancel.disabled || busy));
-  recordConfirm.disabled ||= !recording?.moves.length;
+  recordConfirm.disabled = !ready || !recording?.moves.length;
   recordConfirm.setAttribute("aria-disabled", String(recordConfirm.disabled || actionBlocked));
 }
 
 function renderGame() {
   scene?.setState(state.faces, state.colors);
   updateOrientation();
-  document.querySelector("#moves").textContent = state.move_count;
   renderFormulas();
   const algorithmSignature = state.enabled_algorithms.join(" ");
   if (algorithmSignature !== renderedAlgorithms) {
@@ -218,7 +223,6 @@ function renderFormulas() {
       button.dataset.formula = name;
       button.title = moves;
       button.textContent = bridge.t("views.cube.formulaNames." + name, name);
-      button.addEventListener("click", () => perform("formula", name));
       return button;
     });
     formulaList.replaceChildren(...buttons, recordStart);
@@ -241,11 +245,9 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
       if (action === "undo") {
         const { moves } = recording.moves.pop();
         updateOperation();
-        const inverse = [...moves].reverse().map((move) => move === move.toUpperCase() ? move.toLowerCase() : move.toUpperCase()).join("");
-        await scene.animate(inverse, { isPreview: true });
+        await scene.animate(invertMoves(moves), { isPreview: true });
       } else {
-        const moves = [...notation.matchAll(/([FBLRUD])(2)?(')?/g)]
-          .map(([, face, twice, prime]) => (prime ? face.toLowerCase() : face).repeat(twice ? 2 : 1)).join("");
+        const moves = expandTurns(notation).join("");
         recording.moves.push({ moves, symbol: symbol || activeOperation });
         activeOperation = "";
         updateOperation();
@@ -260,10 +262,10 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
     if (action === "formula") {
       const orientation = scene.orientation;
       const formula = state.formulas[notation];
-      activeOperation = (formula.replace(/\s+/g, "").match(/[FBLRUDfblrud]2?['′’]?/g) || [])
-        .map(([face, ...suffix]) => face.toUpperCase() + (
-          suffix.includes("2") ? "2" : suffix.length || face === face.toLowerCase() ? "′" : ""
-        )).join(" ");
+      activeOperation = expandTurns(formula).map((turn) => {
+        const face = turn[0].toUpperCase();
+        return face + (turn.length === 2 ? "2" : turn === face ? "" : "′");
+      }).join(" ");
       const moves = formula.replace(/[FBLRUDfblrud]/g, (move) => {
         const face = move.toUpperCase();
         const mapped = orientation[FACE_ORDER.indexOf(face)];
@@ -278,31 +280,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
       ? await bridge.apiGet(endpoint)
       : await bridge.apiPost(endpoint, body);
     if (action === "compare") {
-      comparisonResults.replaceChildren();
-      const formatTime = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
-      for (const result of next.results) {
-        const row = comparisonResults.insertRow();
-        const label = document.createElement("th");
-        label.scope = "row";
-        label.textContent = localize("algorithms." + result.algorithm);
-        row.append(label);
-        const turns = row.insertCell();
-        turns.textContent = result.turns ?? localize(result.timed_out ? "searchTimedOut" : "noSolution");
-        row.insertCell().textContent = result.elapsed_ms === null ? "–" : formatTime.format(result.elapsed_ms);
-        if (result.notation === null) continue;
-        const notationRow = comparisonResults.insertRow();
-        notationRow.className = "comparison-notation";
-        const notationCell = notationRow.insertCell();
-        notationCell.colSpan = 3;
-        const details = document.createElement("details");
-        const summary = document.createElement("summary");
-        summary.textContent = localize(result.optimal ? "optimalSolution" : "solution");
-        const notation = document.createElement("code");
-        notation.textContent = result.notation;
-        details.append(summary, notation);
-        notationCell.append(details);
-      }
-      comparison.showModal();
+      showComparison(comparison, next.results, localize);
       return;
     }
     if (next.solution) {
@@ -312,10 +290,7 @@ async function perform(action, notation = "", alreadyAnimated = false, symbol = 
       updateInterface();
     }
     if (scene && state && next.moves && !alreadyAnimated) {
-      const moves = action === "undo"
-        ? Array.from(next.moves).reverse().map((move) =>
-          move === move.toUpperCase() ? move.toLowerCase() : move.toUpperCase()).join("")
-        : next.moves;
+      const moves = action === "undo" ? invertMoves(next.moves) : next.moves;
       const responseTime = performance.now();
       if (next.status === PLAYING_STATUS && state.status !== PLAYING_STATUS) {
         state.status = next.status;
@@ -432,29 +407,13 @@ document.querySelector("#formula-save-form").addEventListener("submit", async (e
 formulaDialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
 
 document.querySelector("main").addEventListener("click", ({ target }) => {
-  const button = target.closest(".solve-button");
+  const button = target.closest(playButtons);
   if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
+  if (button.hasAttribute("data-formula")) {
+    perform("formula", button.dataset.formula);
+    return;
+  }
   perform(button.dataset.action, button.dataset.algorithm);
-});
-
-for (const button of document.querySelectorAll(".game-actions button:not(#algorithm-toggle)")) {
-  button.addEventListener("click", () => {
-    const { action } = button.dataset;
-    if (action === "undo") {
-      perform(action);
-      return;
-    }
-    if (busy || turnQueue.length || scene.draggingLayer || confirmDialog.open) return;
-    confirmDialog.dataset.action = action;
-    confirmDialog.returnValue = "";
-    document.querySelector("#confirm-title").textContent = localize("confirmTitle." + action);
-    document.querySelector("#confirm-message").textContent = localize("confirmMessage." + action);
-    document.querySelector("#confirm-action").textContent = localize(action);
-    confirmDialog.showModal();
-  });
-}
-confirmDialog.addEventListener("close", () => {
-  if (confirmDialog.returnValue === "confirm") perform(confirmDialog.dataset.action);
 });
 
 const smartView = document.querySelector("#smart-view");
@@ -492,7 +451,7 @@ for (const [toggle, panel] of sidePanels) {
   });
 }
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || formulaDialog.open || confirmDialog.open || comparison.open) return;
+  if (event.key !== "Escape" || formulaDialog.open || comparison.open) return;
   const activePanel = sidePanels.find(([, panel]) => panel.dataset.open === "true");
   activePanel?.[0].click();
   activePanel?.[0].focus();
@@ -513,7 +472,6 @@ bridge.onContext(({ locale, i18n }) => {
     button.title = localize(button.dataset.label || button.dataset.action || "formula");
     button.setAttribute("aria-label", button.title);
   }
-  board.title = localize("boardHelp");
   for (const { button, face, label } of faceButtons) {
     button.title = localize(label).replace("{face}", localize("faces." + face));
     button.setAttribute("aria-label", button.title);

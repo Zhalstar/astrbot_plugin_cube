@@ -17,17 +17,10 @@
             <span id="current-front" role="img" hidden></span>
           </header>
           <dl class="stats">
-            <div><dt data-i18n="time"></dt><dd id="time">00:00.000</dd></div>
-            <div><dt data-i18n="moves"></dt><dd id="moves">0</dd></div>
+            <div><dt class="sr-only" data-i18n="time"></dt><dd id="time">00:00.000</dd></div>
+            <div><dt class="sr-only" data-i18n="moves"></dt><dd id="moves">0步</dd></div>
           </dl>
           <div class="toolbar">
-            <button id="formula-toggle" class="icon-button" type="button" aria-controls="formula-field" aria-expanded="false" hidden>
-              <!-- Lucide Panel Left icon (ISC) -->
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect width="18" height="18" x="3" y="3" rx="2"/>
-                <path d="M9 3v18"/>
-              </svg>
-            </button>
             <button id="smart-view" class="icon-button" type="button" data-action="smartView" aria-pressed="true" disabled>
               <!-- Lucide Video icon (ISC) -->
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -50,28 +43,35 @@
                 <path d="M3 7V5a2 2 0 0 1 2-2h2m10 0h2a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
               </svg>
             </button>
+            <button id="formula-toggle" class="icon-button" type="button" aria-controls="formula-field" aria-expanded="false" hidden>
+              <!-- Lucide Panel Left icon (ISC) -->
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                <path d="M9 3v18"/>
+              </svg>
+            </button>
           </div>
           <div class="game-actions">
+            <button class="icon-button" type="button" data-action="undo" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 14-5-5 5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+              </svg>
+            </button>
+            <button class="icon-button" type="button" data-action="scramble" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m18 14 4 4-4 4m0-20 4 4-4 4M2 18h2.5a6 6 0 0 0 5-2.7l5-6.6a6 6 0 0 1 5-2.7H22M2 6h2.5a6 6 0 0 1 5 2.7M22 18h-2.5a6 6 0 0 1-5-2.7l-.8-1.1"/>
+              </svg>
+            </button>
+            <button class="icon-button" type="button" data-action="reset" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 1 9 9 9.75 9.75 0 0 1-6.74-2.74L3 15m0 6v-6h6"/>
+              </svg>
+            </button>
             <button id="algorithm-toggle" class="icon-button" type="button" data-action="algorithm" aria-controls="algorithm-field" aria-expanded="false" disabled>
               <!-- Lucide Panel Right icon (ISC) -->
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect width="18" height="18" x="3" y="3" rx="2"/>
                 <path d="M15 3v18"/>
-              </svg>
-            </button>
-            <button class="icon-button" type="button" data-action="reset" aria-haspopup="dialog" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 1 9 9 9.75 9.75 0 0 1-6.74-2.74L3 15m0 6v-6h6"/>
-              </svg>
-            </button>
-            <button class="icon-button" type="button" data-action="scramble" aria-haspopup="dialog" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m18 14 4 4-4 4m0-20 4 4-4 4M2 18h2.5a6 6 0 0 0 5-2.7l5-6.6a6 6 0 0 1 5-2.7H22M2 6h2.5a6 6 0 0 1 5 2.7M22 18h-2.5a6 6 0 0 1-5-2.7l-.8-1.1"/>
-              </svg>
-            </button>
-            <button class="icon-button" type="button" data-action="undo" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 14-5-5 5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
               </svg>
             </button>
           </div>
@@ -131,16 +131,6 @@
         </div>
       </aside>
     </main>
-    <dialog id="game-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
-      <form method="dialog">
-        <h2 id="confirm-title" class="text-h3 pa-4 pb-0 pl-6"></h2>
-        <p id="confirm-message"></p>
-        <div class="dialog-actions">
-          <button type="submit" value="cancel" variant="text" data-i18n="cancel" autofocus></button>
-          <button id="confirm-action" type="submit" value="confirm" variant="tonal"></button>
-        </div>
-      </form>
-    </dialog>
     <dialog id="solver-comparison" aria-labelledby="comparison-title">
       <h2 id="comparison-title" class="text-h3 pa-4 pb-0 pl-6" data-i18n="compare"></h2>
       <table>
